@@ -1,14 +1,14 @@
 // 풍선 시제품 규칙. 숫자를 바꾸면 난이도가 바뀝니다. (그림·소리와 분리됨)
 (function (root) {
   const CFG = {
-    base: 5, grow: 1.5, big: 2.4, balloons: 3, stamps: 3, maxLevel: 100, relicSlots: 6, chairMax: 4,
+    base: 5, grow: 1.5, big: 2.4, balloons: 3, stamps: 3, maxLevel: 100, relicSlots: 8, chairMax: 4,
     wheel: { leak: 3, hold: 4, grow: 10, big: 3 },       // 확률표 기본 20칸
     popCard: 9,                                          // 벽의 칸 판에 적히는 '펑' 기본 칸. 풍선 단계와 상관없이 고정(실제 위험은 아래 pop 표)
     pop: [0, 0, 1, 1, 2, 4, 6, 9, 12, 15, 19, 23, 27],   // 단계별로 끼어드는 '펑' 칸
     // 13단계부터: 한 번에 여러 단계씩 오른다. 12단계까지의 확률과 값은 그대로
     deep: { from: 12, pop0: 1.5, pop1: 5, minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
     // 24일 = 8일씩 3막. 1막 배우기, 2막 확률 고치기, 3막 13단계 이상으로 버티기
-    rent: [45, 60, 80, 100, 140, 180, 240, 310, 400, 510, 660, 840, 1100, 1400, 1750, 2250, 2700, 3250, 3900, 4700, 5650, 6750, 8100, 9750],
+    rent: [45, 60, 80, 110, 150, 190, 260, 350, 450, 580, 750, 970, 1250, 1600, 2100, 2700, 3250, 3900, 4750, 5750, 6950, 8400, 10000, 12500],
     acts: [1, 9, 17],                                    // 막이 시작하는 날. 2·3막 첫날에는 도장 하나를 지워 준다
     relicDay: [1, 4, 9],                                 // 일반, 희귀, 전설 유물이 나오기 시작하는 날
     relicOdds: [[1, 0, 0], [4, 0.35, 0], [9, 0.45, 0.15], [17, 0.45, 0.3]], // 이 날부터 [날, 희귀, 전설]이 한 칸에 나올 확률
@@ -28,6 +28,8 @@
     { id: 'pop', name: '펑 칸 몰래 긁어내기', desc: '모든 단계에서 펑 칸 -1', rate: 0.5, max: 4, do: g => g.popMinus++ },
     { id: 'extra', name: '빼돌린 풍선 상자', desc: '내일부터 매일 풍선 +1', rate: 0.9, ok: g => !g.extra, do: g => g.extra = 1 },
     { id: 'spare', name: '비상용 고무', desc: '마지막 밤에 쓸 예비 풍선 +1', rate: 0.3, max: 3, do: g => g.spare++ },
+    { id: 'slot', name: '선반 칸 늘리기', desc: '유물 칸 +1', rate: 0.4, max: 2, do: () => {} },   // 칸 수는 relicMax가 mods.slot으로 센다
+    { id: 'free', name: '덤 풍선', desc: '오늘 바로 새 풍선 +1', rate: 0.3, do: g => g.left++ },
   ];
   // 13단계부터 3단계마다 바뀌는 모양의 능력 (모양.js 순서와 같음). 의자에 묶은 순간부터 작동, 같은 모양은 한 번만
   const PERKS = [
@@ -122,7 +124,7 @@
     startDay() {
       this.left = CFG.balloons + this.extra + (this.has('permit') ? 1 : 0); this.croc = 0; this.coupon = this.has('coupon'); this.gauge = 0; this.show = 0; this.best = 0; this.carry = this.mate('rocket') ? 4 : 0; this.nextSafe = 0; this.heart = this.mate('heart'); this.heartUsed = false;
       this.tip = this.mate('ice') ? Math.round(this.baseRent * 0.3) : 0; this.today = this.tip;
-      this.gum = this.has('gum'); this.sold = []; this.b = null; this.stock(); this.next();
+      this.gum = this.has('gum'); this.sold = []; this.b = null; this.stock();   // 첫 풍선도 직접 끼운다
     }
     blank(lv, value) { return { level: lv, value: value ?? CFG.base * worthAt[lv], n: 0, safe: 0, locked: false,
         mul: 1, add: { grow: 0, big: 0 }, nx: {}, last: null, run: 0, ups: 0, wind: 0, foot: 0, leaks: 0, guard: false, tramp: this.has('tramp') }; }   // 새 풍선 하나. 뒤쪽 값들은 이 풍선에만 붙는 유물 효과
@@ -249,8 +251,11 @@
     get merchantIn() { const e = CFG.merchantEvery, n = Math.ceil(this.day / e) * e; return n > this.lastDay ? null : n - this.day; }
     whyNot(i) { const s = this.shelf[i]; return !s ? '빈칸' : s.sold ? '품절' : this.free ? '' : !this.b ? '넣을 풍선이 없음' : this.b.level < s.need ? `${s.need}단계 이상 풍선이 필요` : ''; }
     // 유물 칸이 다 찼으면 가장 오래된 유물이 빠지고 새 유물이 들어온다
-    get oldRelic() { return this.relics.size >= CFG.relicSlots ? RELICS.find(r => r.id === [...this.relics][0]) : null; }
-    insert(i) { if (this.whyNot(i)) return null; const s = this.shelf[i], out = this.oldRelic; if (out) { this.relics.delete(out.id); if (out.id === 'hat') this.cards = 0; if (out.id === 'gum') this.gum = false; } s.sold = true; this.relics.add(s.relic.id); if (this.free) this.free = false; else this.b = null; if (s.relic.id === 'gum') this.gum = true; if (s.relic.id === 'coupon') this.coupon = true; if (s.relic.id === 'regular') for (const q of this.goods) q.cost = Math.round(q.cost * 0.65); return s.relic; }
+    get relicMax() { return CFG.relicSlots + (this.mods.slot || 0); }
+    get full() { return this.relics.size >= this.relicMax; }
+    // 유물 하나를 버리고 그 자리에 새 유물을 둔다
+    swapRelic(out, id) { this.relics = new Set([...this.relics].map(r => r === out ? id : r)); if (out === 'hat') this.cards = 0; if (out === 'gum') this.gum = false; }
+    insert(i, out) { if (this.whyNot(i) || this.full && !this.relics.has(out)) return null; const s = this.shelf[i]; if (this.full) this.swapRelic(out, s.relic.id); else this.relics.add(s.relic.id); s.sold = true; if (this.free) this.free = false; else this.b = null; if (s.relic.id === 'gum') this.gum = true; if (s.relic.id === 'coupon') this.coupon = true; if (s.relic.id === 'regular') for (const q of this.goods) q.cost = Math.round(q.cost * 0.65); return s.relic; }
     // 사기 전에 미리 보기: 지금 상태를 베껴서 거기에만 적용
     after(f) { const c = Object.assign(Object.create(Game.prototype), this, { wheel: { ...this.wheel }, relics: new Set(this.relics) }); f(c); return c; }
     buy(i) { const s = this.goods[i]; if (!s || s.sold || this.money < s.cost) return null; this.cash -= s.cost; s.sold = true; s.mod.do(this); this.mods[s.mod.id] = (this.mods[s.mod.id] || 0) + 1; return s.mod; }

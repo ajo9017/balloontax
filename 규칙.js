@@ -3,6 +3,7 @@
   const CFG = {
     base: 5, grow: 1.5, big: 2.4, balloons: 3, stamps: 3, maxLevel: 100, relicSlots: 6, chairMax: 4,
     wheel: { leak: 3, hold: 4, grow: 10, big: 3 },       // 확률표 기본 20칸
+    popCard: 9,                                          // 벽의 칸 판에 적히는 '펑' 기본 칸. 풍선 단계와 상관없이 고정(실제 위험은 아래 pop 표)
     pop: [0, 0, 1, 1, 2, 4, 6, 9, 12, 15, 19, 23, 27],   // 단계별로 끼어드는 '펑' 칸
     // 13단계부터: 한 번에 여러 단계씩 오른다. 12단계까지의 확률과 값은 그대로
     deep: { from: 12, pop0: 1.5, pop1: 5, minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
@@ -91,11 +92,14 @@
       this.carry = 0; this.nextSafe = 0; return this.b;
     }
     odds(b = this.b) { const o = this.cells(b), t = KEYS.reduce((a, k) => a + o[k], 0); for (const k of KEYS) o[k] /= t; return o; }
-    cells(b = this.b) {                                   // 결과마다 칸이 몇 개인지
-      const w = this.wheel, minus = this.popMinus + (this.mate('dino') ? 2 : 0), o = {
-        pop: b.level < D.from ? Math.max(0, popAt(b.level) - minus) : Math.max(0.5, popAt(b.level) - minus * D.minus),
-        leak: w.leak + (this.has('corndog') ? 2 : 0), hold: w.hold,
+    get popCut() { return this.popMinus + (this.mate('dino') ? 2 : 0); }
+    table() {                                             // 벽에 적힌 내 칸. 유물·상인·동료로만 바뀌고 풍선 단계로는 바뀌지 않는다
+      const w = this.wheel; return { pop: Math.max(0, CFG.popCard - this.popCut), leak: w.leak + (this.has('corndog') ? 2 : 0), hold: w.hold,
         grow: w.grow + (this.has('pump') ? 3 : 0) + (this.mate('octopus') ? 4 : 0), big: w.big + (this.has('candy') ? 1 : 0) + (this.mate('star') ? 2 : 0) };
+    }
+    cells(b = this.b) {                                   // 결과마다 칸이 몇 개인지
+      const minus = this.popCut, o = this.table();       // 풍선이 커질수록 펑만 따로 위험해진다
+      o.pop = b.level < D.from ? Math.max(0, popAt(b.level) - minus) : Math.max(0.5, popAt(b.level) - minus * D.minus);
       if (this.safe(b)) o.pop = 0;
       if (this.cards >= 4) { for (const k of KEYS) o[k] = 0; o.big = 1; }
       return o;

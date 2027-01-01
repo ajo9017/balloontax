@@ -1,4 +1,4 @@
-// Supabase Edge Function "balloon-request": 게임 안 수정 요청을 GitHub 이슈로 만든다.
+// Supabase Edge Function "clever-handler"(대시보드가 붙인 이름): 게임 안 수정 요청을 GitHub 이슈로 만든다.
 // Secret은 빅가이와 같은 것을 쓴다: GITHUB_TOKEN(balloontax 저장소의 Issues 쓰기 권한 추가 필요), OWNER_CODE
 // 함수 설정에서 Verify JWT는 끈다.
 

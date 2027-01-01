@@ -1,6 +1,6 @@
 // 게임 안 '수정 요청' 창. 요청은 서버(Supabase)를 거쳐 GitHub 이슈가 되고, Claude가 고쳐서 다시 올린다
 (() => {
-  const REPO = 'ajo9017/balloontax', FN = 'https://dpogvzcepzgjixfitcjm.supabase.co/functions/v1/balloon-request', KEY = 'sb_publishable_A83NtpfCdZGCbVG8Q5DOHQ_Et4zovtQ';
+  const REPO = 'ajo9017/balloontax', FN = 'https://dpogvzcepzgjixfitcjm.supabase.co/functions/v1/clever-handler', KEY = 'sb_publishable_A83NtpfCdZGCbVG8Q5DOHQ_Et4zovtQ';
   const $ = i => document.getElementById(i), CODE = 'balloontax.ownerCode';
   const get = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
   const put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };

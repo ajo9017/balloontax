@@ -64,7 +64,7 @@ body.dying #hud>*:not(#res){visibility:hidden!important}#pips.deep .on{backgroun
 <div class="go"><button id="rqSend">보내기</button><button id="rqClose">닫기</button></div><div id="rqMsg" role="status"></div>
 <button id="rqOwner" class="lk"></button><div id="rqRow" hidden><input id="rqCode" type="password" placeholder="주인 코드" autocomplete="off" aria-label="주인 코드"><button id="rqSave">저장</button></div>
 <h3>요청 현황</h3><div id="rqList"></div></div></div>
-<script src="규칙.js?v=1798808824"></script><script src="대사.js?v=1798808824"></script><script src="모양.js?v=1798808824"></script><script src="요청.js?v=1798808824"></script>
+<script src="규칙.js?v=1798809882"></script><script src="대사.js?v=1798809882"></script><script src="모양.js?v=1798809882"></script><script src="요청.js?v=1798809882"></script>
 <script>setTimeout(()=>{if(!window.__ready)document.getElementById('err').textContent='3D 도구를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},9000)</script>
 <script type="module">
 import * as THREE from 'three';
@@ -291,13 +291,13 @@ const ferris=new THREE.Group();ferris.position.set(-7.5,6.1,-19);scene.add(ferri
 for(const s of[-1,1]){const l=add(cyl(.12,.16,7),iron,-7.5+s*1.4,3,-19);l.rotation.z=s*.42}
 const gond=[];for(let i=0;i<12;i++){const c=add(box(.8,.6,.7),M({color:[0xc9953f,0x2f7f86,0x8a5a9a][i%3],roughness:.6}),0,0,-19,scene,false);gond.push(c)}
 /* 유원지 거리: 부스, 회전목마, 롤러코스터, 전구 줄 */
-const MID=new THREE.Group();scene.add(MID);const TW=[0,1].map(()=>new THREE.MeshBasicMaterial({color:0xffffff})),CAR=new THREE.Group(),CART=new THREE.Group();let horses,railC,HOR;
+const MID=new THREE.Group();scene.add(MID);const TW=[0,1].map(()=>new THREE.MeshBasicMaterial({color:0xffffff})),CAR=new THREE.Group(),CART=new THREE.Group();const gr0=[];let horses,railC,HOR;
 {const BC=[0xffc860,0x7ae0d0,0xffa0c0,0xffe9b0],lit=(map,k=.55)=>new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:k,roughness:1,side:2});
  /* 전구: 두 묶음이 번갈아 깜빡인다 */
  const lamps=(list,rad,p)=>{for(const k of[0,1]){const l=list.filter((_,i)=>i%2===k),im=new THREE.InstancedMesh(sph(rad,7,5),TW[k],l.length),m=new THREE.Matrix4(),c=new THREE.Color();l.forEach((v,i)=>{im.setMatrixAt(i,m.makeTranslation(v[0],v[1],v[2]));im.setColorAt(i,c.set(BC[v[3]??i%3]))});im.frustumCulled=false;p.add(im)}};
  /* 밟혀서 다져진 땅: 톱밥 길, 색종이, 떨어진 입장권 */
- const gr=add(new THREE.PlaneGeometry(90,70),M({color:0x4a3f2c,roughness:1}),0,0,-32,MID);gr.rotation.x=-Math.PI/2;
- const path=add(new THREE.PlaneGeometry(26,15),new THREE.MeshStandardMaterial({roughness:1,transparent:true,map:tex(1024,640,(g,w,h)=>{const q=g.createRadialGradient(w/2,h/2,40,w/2,h/2,w*.5);q.addColorStop(0,'rgba(150,118,72,1)');q.addColorStop(.7,'rgba(120,92,56,.85)');q.addColorStop(1,'rgba(74,63,44,0)');g.setTransform(1,0,0,h/w*1.02,0,h*.18);g.fillStyle=q;g.fillRect(0,-h,w,h*3);g.setTransform(1,0,0,1,0,0);for(let i=0;i<520;i++){const x=w/2+R(-.42,.42)*w,y=h/2+R(-.4,.4)*h;g.save();g.translate(x,y);g.rotate(R(0,6));g.fillStyle=['#f2c14e','#e58ab0','#6fc4b8','#efe2bc','#c8523a'][i%5];g.globalAlpha=R(.35,.9);i%7?g.fillRect(-2,-3,4,6):g.fillRect(-9,-5,18,10);g.restore()}})}),0,.012,-8,MID,false);path.rotation.x=-Math.PI/2;
+ const gr=add(new THREE.PlaneGeometry(90,70),M({color:0x4a3f2c,roughness:1}),0,0,-32,MID);gr.rotation.x=-Math.PI/2;gr0.push(gr);
+ const path=add(new THREE.PlaneGeometry(26,15),new THREE.MeshStandardMaterial({roughness:1,transparent:true,map:tex(1024,640,(g,w,h)=>{const q=g.createRadialGradient(w/2,h/2,40,w/2,h/2,w*.5);q.addColorStop(0,'rgba(150,118,72,1)');q.addColorStop(.7,'rgba(120,92,56,.85)');q.addColorStop(1,'rgba(74,63,44,0)');g.setTransform(1,0,0,h/w*1.02,0,h*.18);g.fillStyle=q;g.fillRect(0,-h,w,h*3);g.setTransform(1,0,0,1,0,0);for(let i=0;i<520;i++){const x=w/2+R(-.42,.42)*w,y=h/2+R(-.4,.4)*h;g.save();g.translate(x,y);g.rotate(R(0,6));g.fillStyle=['#f2c14e','#e58ab0','#6fc4b8','#efe2bc','#c8523a'][i%5];g.globalAlpha=R(.35,.9);i%7?g.fillRect(-2,-3,4,6):g.fillRect(-9,-5,18,10);g.restore()}})}),0,.012,-8,MID,false);path.rotation.x=-Math.PI/2;gr0.push(path);
  /* 지평선: 먼 천막과 깃발, 불빛이 그려진 막 */
  HOR=add(new THREE.PlaneGeometry(92,11.5),new THREE.MeshBasicMaterial({fog:false,transparent:true,depthWrite:false,map:tex(2048,256,(g,w,h)=>{g.fillStyle='#1a1526';g.fillRect(0,h-34,w,34);let x=-20;while(x<w){const b=R(50,120),t=R(50,130),k=Math.random();g.fillStyle=pick(['#1d1830','#221b34','#191428']);if(k<.62){g.fillRect(x+b*.12,h-t*.55,b*.76,t*.55);g.beginPath();g.moveTo(x,h-t*.52);g.quadraticCurveTo(x+b*.38,h-t*.72,x+b/2,h-t);g.quadraticCurveTo(x+b*.62,h-t*.72,x+b,h-t*.52);g.fill();g.fillRect(x+b/2-1,h-t-16,2,18);g.beginPath();g.moveTo(x+b/2+1,h-t-16);g.lineTo(x+b/2+15,h-t-11);g.lineTo(x+b/2+1,h-t-6);g.fill();g.fillStyle='#c98a4a';g.fillRect(x+b/2-4,h-24,8,22)}else if(k<.8){g.fillRect(x+b*.4,h-t*1.5,b*.16,t*1.5);g.fillRect(x+b*.3,h-t*1.5-8,b*.36,12)}else{g.beginPath();g.arc(x+b/2,h-28,b*.42,Math.PI,0);g.fill()}for(let i=0;i<9;i++){g.fillStyle=pick(['#ffcf7a','#ffb45a','#8fe0d4','#ff9fbe']);g.globalAlpha=R(.4,1);g.fillRect(x+R(0,b),h-R(20,t*.7),3,3);g.globalAlpha=1}x+=b*R(.6,1)}})}),0,5.4,-38,MID,false);
  /* 오락 부스 */
@@ -334,9 +334,13 @@ const MID=new THREE.Group();scene.add(MID);const TW=[0,1].map(()=>new THREE.Mesh
  {const l=[],wire=[],bars=[];for(const[x,z]of[[-5.6,-5.2],[5.6,-5.2],[-4.4,-8.6],[4.9,-8.6]]){const g=new THREE.CylinderGeometry(.05,.07,4.2,8);g.translate(x,2.1,z);bars.push(g)}add(mergeGeometries(bars),wood,0,0,0,MID,false);
   for(const[a,b,s]of[[[-5.6,4.15,-5.2],[5.6,4.15,-5.2],.75],[[-4.4,4.15,-8.6],[4.9,4.15,-8.6],.6],[[-5.6,4.15,-5.2],[4.9,4.15,-8.6],.7],[[-5.6,4.15,-5.2],[-2.7,3.1,-1],.4],[[5.6,4.15,-5.2],[2.7,3.1,-1],.4]]){const p=[];for(let i=0;i<=18;i++){const u=i/18,v=[0,1,2].map(k=>a[k]+(b[k]-a[k])*u);v[1]-=Math.sin(u*Math.PI)*s;p.push(new THREE.Vector3(...v));if(i&&i<18)l.push([v[0],v[1]-.07,v[2],i%3])}wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),24,.009,4))}add(mergeGeometries(wire),dark,0,0,0,MID,false);lamps(l,.06,MID)}
 }
+/* 배경 밝기: 손님과 풍선이 먼저 보이도록 건물·놀이기구·전구를 한 번에 낮춘다. 1이면 원래 밝기 */
+const FAR={build:.44,ground:.7,bulb:.6};
+{const own=new Map(),shared=new Set([wood,brass,iron,dark]),done=new Set(TW);const dimM=(o,k)=>{let m=o.material;if(!m||o===HOR)return;if(shared.has(m)){if(!own.has(m))own.set(m,m.clone());m=o.material=own.get(m)}if(done.has(m))return;done.add(m);m.color.multiplyScalar(k);if(m.emissiveIntensity!==undefined)m.emissiveIntensity*=k};
+ gr0.forEach(o=>dimM(o,FAR.ground));MID.traverse(o=>dimM(o,FAR.build));ferris.traverse(o=>dimM(o,FAR.bulb));gond.forEach(o=>dimM(o,FAR.build))}
 const horseM=new THREE.Matrix4(),horseQ=new THREE.Quaternion(),horseE=new THREE.Euler(),horseV=new THREE.Vector3(),horseS=new THREE.Vector3(1,1,1);
 function midway(dt){CAR.rotation.y-=dt*.32;for(let i=0;i<10;i++){const a=i/10*6.283;horses.setMatrixAt(i,horseM.compose(horseV.set(Math.cos(a)*1.95,1.15+Math.sin(T*1.5+i*1.9)*.2,Math.sin(a)*1.95),horseQ.setFromEuler(horseE.set(0,-a+Math.PI/2,0)),horseS))}horses.instanceMatrix.needsUpdate=true;
- const p=(Math.sin(T*2.6)+1)/2;TW[0].color.setScalar(.55+p*.55);TW[1].color.setScalar(1.1-p*.55);
+ const p=(Math.sin(T*2.6)+1)/2;TW[0].color.setScalar((.55+p*.55)*FAR.bulb);TW[1].color.setScalar((1.1-p*.55)*FAR.bulb);
  for(const c of CART.children){const u=((T*.045)%1.25)-c.userData.k*.021;c.visible=u>0&&u<1;if(c.visible){railC.getPointAt(u,c.position);const t=railC.getTangentAt(u);c.position.y+=.26;c.rotation.z=Math.atan2(t.y,t.x)}}}
 /* 손님: 놀러 나온 봉제 인형들. 귀엽지만 어딘가 묘하다: 바랜 색, 작은 점 눈빛, 조금 긴 미소 */
 const folkK=[],folkB=[];

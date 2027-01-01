@@ -12,7 +12,7 @@
     acts: [1, 9, 17],                                    // 막이 시작하는 날. 2·3막 첫날에는 도장 하나를 지워 준다
     relicDay: [1, 4, 9],                                 // 일반, 희귀, 전설 유물이 나오기 시작하는 날
     relicOdds: [[1, 0, 0], [4, 0.35, 0], [9, 0.45, 0.15], [17, 0.45, 0.3]], // 이 날부터 [날, 희귀, 전설]이 한 칸에 나올 확률
-    need: [3, 5, 7],                                     // 유물 기계에 넣을 풍선의 최소 단계 (일반, 희귀, 전설)
+    price: [1, 2, 4], price3: ['band', 'cpr', 'mega', 'spine', 'bulb', 'oops'],   // 유물 값(토큰): 일반, 희귀, 전설. price3에 적힌 것은 3개
     reroll: 0.15,                                        // 유물 새로고침 첫 값 = 그날 자릿세의 15%. 할 때마다 두 배, 다음 날 처음 값으로
     refill: 3,                                           // 상인 물건이 팔리면 그 자리에 새 물건을 꺼내 놓는 횟수(방문마다)
     specialEvery: 6, specialRate: [4, 5, 6, 6],          // 특별 상품이 나오는 간격과 값(그날 자릿세의 몇 배)
@@ -121,7 +121,7 @@
   class Game {
     constructor(rng) { this.rng = rng || Math.random; this.reset(); }
     reset() {
-      this.day = 1; this.cash = 0; this.today = 0; this.stamps = 0; this.insured = 0; this.special = null; this.relics = new Set(); this.mods = {}; this.wheel = { ...CFG.wheel }; this.popMinus = 0;
+      this.day = 1; this.cash = 0; this.today = 0; this.stamps = 0; this.insured = 0; this.tokens = 0; this.special = null; this.relics = new Set(); this.mods = {}; this.wheel = { ...CFG.wheel }; this.popMinus = 0;
       this.cards = 0; this.extra = 0; this.pardon = false; this.spare = CFG.fin.spare; this.chair = []; this.coon = 0; this.pops = 0; this.over = null; this.bestLevel = 0; this.log = zero(); this.expected = zero(); this.startDay();
     }
     has(id) { return this.relics.has(id); }
@@ -271,7 +271,7 @@
       for (let i = 0; i < 3 && pool.length; i++) {
         const x = this.rng(), want = x < leg ? 2 : x < leg + rare ? 1 : 0; let a = pool.filter(r => r.r === want); for (let k = 0; k < 3 && !a.length; k++) a = pool.filter(r => r.r === k);
         const w = r => 0.5 ** (this.passed[r.id] || 0); let y = this.rng() * a.reduce((m, r) => m + w(r), 0), hit = a[a.length - 1]; for (const r of a) if ((y -= w(r)) < 0) { hit = r; break; }
-        pool.splice(pool.indexOf(hit), 1); this.shelf.push({ relic: hit, need: CFG.need[hit.r], sold: false });
+        pool.splice(pool.indexOf(hit), 1); this.shelf.push({ relic: hit, price: CFG.price3.includes(hit.id) ? 3 : CFG.price[hit.r], sold: false });
       }
     }
     get rerollCost() { return this.coupon ? 0 : Math.ceil(this.baseRent * CFG.reroll * 2 ** this.rerolls); }
@@ -282,13 +282,19 @@
     }
     reroll() { if (this.whyNoReroll()) return null; const c = this.rerollCost; this.cash -= c; if (this.coupon) this.coupon = false; else this.rerolls++; for (const s of this.shelf) if (!s.sold) this.passed[s.relic.id] = (this.passed[s.relic.id] || 0) + 1; this.stockRelics(); return c; }
     get merchantIn() { const e = CFG.merchantEvery, n = Math.ceil(this.day / e) * e; return n > this.lastDay ? null : n - this.day; }
-    whyNot(i) { const s = this.shelf[i]; return !s ? '빈칸' : s.sold ? '품절' : this.free ? '' : !this.b ? '넣을 풍선이 없음' : this.b.level < s.need ? `${s.need}단계 이상 풍선이 필요` : ''; }
+    whyNot(i) { const s = this.shelf[i]; return !s ? '빈칸' : s.sold ? '품절' : this.free ? '' : this.tokens < s.price ? '토큰이 모자람' : ''; }
+    // 어떤 풍선이든 할머니 기계에 넣으면 유물 토큰 1개. from: 'b' 펌프, 'new' 새 풍선, 'park' 되돌려 둔 풍선, 'tie' 걸이
+    feed(from, i) {
+      if (from === 'b') { if (!this.b) return 0; this.b = null; } else if (from === 'new') { if (this.left <= 0) return 0; this.left--; }
+      else if (from === 'park') { if (!this.park[i]) return 0; this.park.splice(i, 1); } else { if (!this.chair[i]) return 0; this.chair.splice(i, 1); if (!this.mate('heart')) this.heart = false; }
+      this.tokens++; return 1;
+    }
     // 유물 칸이 다 찼으면 가장 오래된 유물이 빠지고 새 유물이 들어온다
     get relicMax() { return CFG.relicSlots + (this.mods.slot || 0); }
     get full() { return this.relics.size >= this.relicMax; }
     // 유물 하나를 버리고 그 자리에 새 유물을 둔다
     swapRelic(out, id) { this.relics = new Set([...this.relics].map(r => r === out ? id : r)); if (out === 'hat') this.cards = 0; if (out === 'gum') this.gum = false; }
-    insert(i, out) { if (this.whyNot(i) || this.full && !this.relics.has(out)) return null; const s = this.shelf[i]; if (this.full) this.swapRelic(out, s.relic.id); else this.relics.add(s.relic.id); s.sold = true; if (this.free) this.free = false; else this.b = null; if (s.relic.id === 'gum') this.gum = true; if (s.relic.id === 'coupon') this.coupon = true; if (s.relic.id === 'regular') for (const q of this.goods) q.cost = Math.round(q.cost * 0.65); return s.relic; }
+    insert(i, out) { if (this.whyNot(i) || this.full && !this.relics.has(out)) return null; const s = this.shelf[i]; if (this.full) this.swapRelic(out, s.relic.id); else this.relics.add(s.relic.id); s.sold = true; if (this.free) this.free = false; else this.tokens -= s.price; if (s.relic.id === 'gum') this.gum = true; if (s.relic.id === 'coupon') this.coupon = true; if (s.relic.id === 'regular') for (const q of this.goods) q.cost = Math.round(q.cost * 0.65); return s.relic; }
     // 사기 전에 미리 보기: 지금 상태를 베껴서 거기에만 적용
     after(f) { const c = Object.assign(Object.create(Game.prototype), this, { wheel: { ...this.wheel }, relics: new Set(this.relics) }); f(c); return c; }
     buy(i) { const s = this.goods[i]; if (!s || s.sold || this.money < s.cost) return null; this.cash -= s.cost; s.sold = true; s.mod.do(this); this.mods[s.mod.id] = (this.mods[s.mod.id] || 0) + 1;
@@ -314,7 +320,7 @@
     load(o) { if (!o || o.v !== 24 || !(o.day >= 1 && o.day <= this.lastDay)) return false; this.reset(); for (const k of Game.KEEP) if (o[k] !== undefined) this[k] = o[k]; this.cash = o.cash; this.relics = new Set(o.relics.filter(i => RELICS.some(r => r.id === i))); this.startDay(); return true; }
     nextDay() { this.day++; this.pardon = CFG.acts.includes(this.day) && this.stamps > 0; if (this.pardon) this.stamps--; this.startDay(); }
   }
-  Game.KEEP = ['day', 'stamps', 'insured', 'special', 'mods', 'wheel', 'popMinus', 'cards', 'extra', 'spare', 'chair', 'coon', 'pops', 'bestLevel', 'log', 'expected'];
+  Game.KEEP = ['day', 'stamps', 'insured', 'tokens', 'special', 'mods', 'wheel', 'popMinus', 'cards', 'extra', 'spare', 'chair', 'coon', 'pops', 'bestLevel', 'log', 'expected'];
   // 피날레: 의자에 풍선을 묶고 탈출. 그림 없이 규칙만
   class Finale {
     constructor(g) {

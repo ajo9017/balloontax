@@ -8,13 +8,14 @@
     // 13단계부터: 한 번에 여러 단계씩 오른다. 12단계까지의 확률과 값은 그대로
     deep: { from: 12, pop0: 1.5, pop1: 5, minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
     // 24일 = 8일씩 3막. 1막 배우기, 2막 확률 고치기, 3막 13단계 이상으로 버티기
-    rent: [45, 60, 80, 110, 150, 190, 260, 350, 450, 580, 750, 970, 1250, 1600, 2100, 2700, 3250, 3900, 4750, 5750, 6950, 8400, 10000, 12500],
+    rent: [40, 50, 70, 90, 120, 150, 200, 260, 330, 420, 530, 670, 840, 1050, 1350, 1700, 2000, 2400, 2900, 3500, 4200, 5000, 6050, 7250],
     acts: [1, 9, 17],                                    // 막이 시작하는 날. 2·3막 첫날에는 도장 하나를 지워 준다
     relicDay: [1, 4, 9],                                 // 일반, 희귀, 전설 유물이 나오기 시작하는 날
     relicOdds: [[1, 0, 0], [4, 0.35, 0], [9, 0.45, 0.15], [17, 0.45, 0.3]], // 이 날부터 [날, 희귀, 전설]이 한 칸에 나올 확률
     need: [3, 5, 7],                                     // 유물 기계에 넣을 풍선의 최소 단계 (일반, 희귀, 전설)
     reroll: 0.15,                                        // 유물 새로고침 첫 값 = 그날 자릿세의 15%. 할 때마다 두 배, 다음 날 처음 값으로
-    merchantEvery: 3, showtime: 100, showPuffs: 3,
+    merchantEvery: 3, showtime: 100, showSec: 4, showSpeed: 2.5,   // 게이지가 100이면 showSec초 동안 안 터지고 펌프가 showSpeed배 빠르다. 바람샘은 나온다
+   
     puffTime: 0.95, gapTime: 0.5,                        // 한 번 부는 시간, 결과를 보는 시간(초)
     fin: { goal: 140, spare: 3, grace: 18, puffTime: 0.6, gapTime: 0.28, loyal: 10, cruel: 27, crowAt: 45, crowTime: 4.2, grabAt: [98, 122], grabNeed: 9, need: 2.3, lift0: 0.05, lift1: 0.17, rocket: 30 },
     tough: [13, 30, 60],                                 // 이 단계부터 탈출 때 한 번씩 더 버틴다
@@ -95,7 +96,7 @@
     R('spine', '코끼리 등뼈', 2, '바람이 3번 새면 다음 펑을 바람샘으로 바꾼다.'),
     R('gold', '금박 인장', 2, '12단계 이상 풍선 값 +50%.'),
     R('copy', '계약서 사본', 2, '펑 칸 -1. 자릿세가 20% 준다.'),
-    R('bulb', '꺼지지 않는 조명', 2, '쇼타임이 2번 더 이어진다.'),
+    R('bulb', '꺼지지 않는 조명', 2, '쇼타임이 2초 더 이어진다.'),
     R('tramp', '무너지지 않는 트램펄린', 2, '풍선마다 첫 번째 펑은 바람샘으로 바뀐다.'),
   ];
   // 12단계까지는 원래 표, 그 뒤는 잠잠해졌다가 서서히 다시 위험해진다
@@ -122,12 +123,20 @@
     get lastDay() { return CFG.rent.length; }
     get act() { return CFG.acts.filter(d => this.day >= d).length; }
     startDay() {
-      this.left = CFG.balloons + this.extra + (this.has('permit') ? 1 : 0); this.croc = 0; this.coupon = this.has('coupon'); this.gauge = 0; this.show = 0; this.best = 0; this.carry = this.mate('rocket') ? 4 : 0; this.nextSafe = 0; this.heart = this.mate('heart'); this.heartUsed = false;
+      this.left = CFG.balloons + this.extra + (this.has('permit') ? 1 : 0); this.croc = 0; this.coupon = this.has('coupon'); this.park = []; this.best = 0; this.carry = this.mate('rocket') ? 4 : 0; this.nextSafe = 0; this.heart = this.mate('heart'); this.heartUsed = false;
       this.tip = this.mate('ice') ? Math.round(this.baseRent * 0.3) : 0; this.today = this.tip;
       this.gum = this.has('gum'); this.sold = []; this.b = null; this.stock();   // 첫 풍선도 직접 끼운다
     }
-    blank(lv, value) { return { level: lv, value: value ?? CFG.base * worthAt[lv], n: 0, safe: 0, locked: false,
+    blank(lv, value) { return { level: lv, value: value ?? CFG.base * worthAt[lv], n: 0, safe: 0, locked: false, gauge: 0, show: 0,
         mul: 1, add: { grow: 0, big: 0 }, nx: {}, last: null, run: 0, ups: 0, wind: 0, foot: 0, leaks: 0, guard: false, tramp: this.has('tramp') }; }   // 새 풍선 하나. 뒤쪽 값들은 이 풍선에만 붙는 유물 효과
+    // 관객 게이지와 쇼타임은 풍선마다 따로 쌓이고, 묶거나 되돌려 둬도 그 풍선에 남는다
+    get gauge() { return this.b ? this.b.gauge : 0; }
+    get show() { return this.b ? this.b.show : 0; }
+    // 불던 풍선을 처음 자리에 되돌려 두고(putPark) 다시 꺼낸다(takePark). 그날만 간다
+    putPark() { if (!this.b) return null; const b = this.b; this.park.push(b); this.b = null; return b; }
+    takePark(j) { if (this.b || !this.park[j]) return null; return this.b = this.park.splice(j, 1)[0]; }
+    // 쇼타임 시간을 흘린다. busy(부는 중)면 그 한 번이 끝날 때까지 지켜 준다. 끝난 순간에만 결과를 돌려준다
+    showTick(dt, busy) { const b = this.b; if (!b || !b.show) return null; b.show = Math.max(busy ? 0.001 : 0, b.show - dt); if (b.show) return null; const clap = this.has('clap'); if (clap) this.rise(b, 2); return { clap }; }
     next() {
       if (this.left <= 0) { this.b = null; return null; }
       this.left--; const lv = this.carry;
@@ -152,7 +161,7 @@
       if (this.cards >= 4) { for (const k of KEYS) o[k] = 0; o.big = 1; }
       return o;
     }
-    safe(b = this.b) { return b.safe > 0 || this.show > 0; }
+    safe(b = this.b) { return b.safe > 0 || b.show > 0; }
     canPuff() { return !!this.b && !this.b.locked && this.b.level < CFG.maxLevel; }
     puff() {
       const b = this.b, o = this.odds(), ev = { res: 'big', from: b.level, cash: 0, fx: [] }, fx = (id, t) => ev.fx.push([id, t]), H = id => this.has(id);
@@ -161,8 +170,7 @@
       if (this.cards >= 4) { this.cards = 0; ev.card = true; }
       if (ev.res === 'hold' && !b.trick && this.mate('magic')) { b.trick = true; ev.res = 'big'; ev.magic = true; }
       b.n++; if (b.safe > 0) b.safe--; b.nx = {};
-      if (this.show > 0) { if (--this.show === 0) { ev.showEnd = true; ev.clap = H('clap'); } }
-      else if (ev.res !== 'pop') this.gauge += o.pop * 100 * (this.has('drum') && o.pop >= 0.2 ? 2 : 1);
+      if (!b.show && ev.res !== 'pop') b.gauge += o.pop * 100 * (this.has('drum') && o.pop >= 0.2 ? 2 : 1);
       if (ev.res === 'pop') {
         if (this.heart) { this.heart = false; this.heartUsed = true; ev.saved = 'heart'; return ev; }
         if (this.gum) { this.gum = false; b.locked = true; ev.saved = 'gum'; return ev; }
@@ -177,7 +185,7 @@
         if (this.has('corndog')) { ev.cash = b.value * 0.7; this.today += ev.cash; }
         if (b.level && this.mate('donut')) ev.donut = true;
         else if (b.level) { const q = b.level <= D.from ? b.level - 1 : Math.max(D.from, b.level - Math.ceil(jump(b.level) / 2)); b.value *= worthAt[q] / worthAt[b.level]; b.level = q; }
-        if (this.has('voice')) this.gauge += 35;
+        if (this.has('voice')) b.gauge += 35;
         if (H('clown')) { b.mul *= 1.12; fx('clown', '값 +12%'); }
         if (H('roly') && this.rng() < 0.5) { this.rise(b, ev.from && ev.from <= D.from && !ev.donut ? 2 : 1); fx('roly', '오히려 올랐다!'); }
         if (H('spine') && ++b.leaks % 3 === 0) { b.guard = true; fx('spine', '다음 펑을 막는다'); }
@@ -212,9 +220,8 @@
         if (b.wind) { this.rise(b, b.wind); fx('monkey', `태엽 +${b.wind}단계!`); b.wind = 0; }
         if (H('mega') && this.rng() < 0.3) { this.rise(b, 1); fx('mega', '메아리 +1단계!'); }
       } else b.run = 0;
-      if (ev.clap) { this.rise(b, 2); fx('clap', '박수 +2단계!'); }
       this.bestLevel = Math.max(this.bestLevel, b.level);
-      if (this.gauge >= CFG.showtime && !this.show) { this.gauge = 0; this.show = CFG.showPuffs + (H('bulb') ? 2 : 0); ev.showStart = true; }
+      if (b.gauge >= CFG.showtime && !b.show) { b.gauge = 0; b.show = CFG.showSec + (H('bulb') ? 2 : 0); b.showMax = b.show; ev.showStart = true; }
       return ev;
     }
     worth(b = this.b) { return b.value * (b.mul || 1) * (this.has('ticket') ? 1.15 : 1) * (this.has('gold') && b.level >= 12 ? 1.5 : 1); }
@@ -273,7 +280,7 @@
     }
     // 묶어 둔 풍선은 펌프가 비었을 때 다시 꺼내 불 수 있다. 상태는 묶을 때 그대로, 꺼내 있는 동안 동료 능력은 쉰다
     tiedWorth(c) { return this.worth({ level: c.level, value: c.value ?? CFG.base * worthAt[c.level] }); }
-    take(i) { const c = this.chair[i]; if (!c || this.b) return null; this.chair.splice(i, 1); if (!this.mate('heart')) this.heart = false; this.b = c.b ? { ...c.b } : this.blank(c.level, c.value); return this.b; }
+    take(i) { const c = this.chair[i]; if (!c || this.b) return null; this.chair.splice(i, 1); if (!this.mate('heart')) this.heart = false; this.b = c.b ? { gauge: 0, show: 0, ...c.b } : this.blank(c.level, c.value); return this.b; }
     // 이어하기용 저장. 하루를 시작할 때의 상태만 담는다
     save() { const o = { v: 24, relics: [...this.relics], cash: this.cash }; for (const k of Game.KEEP) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }
     load(o) { if (!o || o.v !== 24 || !(o.day >= 1 && o.day <= this.lastDay)) return false; this.reset(); for (const k of Game.KEEP) if (o[k] !== undefined) this[k] = o[k]; this.cash = o.cash; this.relics = new Set(o.relics.filter(i => RELICS.some(r => r.id === i))); this.startDay(); return true; }
@@ -286,7 +293,7 @@
       const F = CFG.fin; this.g = g; this.F = F; this.list = g.chair.map(c => ({ ...c, hp: toughOf(c.level) })); this.boost = this.ally('rocket') ? F.rocket : 0; this.chomp = this.ally('dino'); g.heart = g.mate('heart'); this.x = 0; this.alt = 0; this.top = 0; this.v = 0; this.t = 0; this.darts = []; this.dt = 2.5; this.over = null;
       this.mood = g.pops <= F.loyal ? 'loyal' : g.pops >= F.cruel ? 'cruel' : 'plain'; this.shield = this.mood === 'loyal' ? 2 : 0; this.betray = this.mood === 'cruel';
       this.crows = []; this.ct = 1.2; this.shooed = 0; this.grab = null; this.grabs = F.grabAt.slice(); this.mate = g.coon > 0;
-      g.left = g.spare; g.b = null; g.show = 0; g.gauge = 0; g.carry = 0; g.nextSafe = 0; g.next();
+      g.left = g.spare; g.b = null; g.park = []; g.carry = 0; g.nextSafe = 0; g.next();
     }
     ally(id) { return this.list.some(c => perkOf(c.level)?.id === id); }
     get need() { return this.ally('octopus') ? Math.ceil(this.F.grabNeed / 2) : this.F.grabNeed; }

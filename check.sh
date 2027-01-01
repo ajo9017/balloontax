@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 문법 검사와 24일 자동 진행 검사
 set -e
-for f in 규칙.js 대사.js 모양.js 요청.js; do node --check "$f"; done
+for f in 규칙.js 대사.js 모양.js 모양2.js 요청.js; do node --check "$f"; done
 t=$(mktemp -d); sed -n '/<script type="module">/,/<\/script>/p' index.html | sed '1d;$d' > "$t/game.mjs"; node --check "$t/game.mjs"
 node -e '
 const { Game, CFG } = require("./규칙.js"); let win = 0;

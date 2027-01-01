@@ -1,12 +1,12 @@
 // 풍선 시제품 규칙. 숫자를 바꾸면 난이도가 바뀝니다. (그림·소리와 분리됨)
 (function (root) {
   const CFG = {
-    base: 5, grow: 1.5, big: 2.4, balloons: 3, stamps: 3, maxLevel: 100, relicSlots: 8, chairMax: 4,
+    base: 5, grow: 1.5, big: 2.4, balloons: 3, stamps: 3, maxLevel: 200, relicSlots: 8, chairMax: 4,
     wheel: { leak: 3, hold: 4, grow: 10, big: 3 },       // 확률표 기본 20칸
     popCard: 9,                                          // 벽의 칸 판에 적히는 '펑' 기본 칸. 풍선 단계와 상관없이 고정(실제 위험은 아래 pop 표)
     pop: [0, 0, 1, 1, 2, 4, 6, 9, 12, 15, 19, 23, 27],   // 단계별로 끼어드는 '펑' 칸
     // 13단계부터: 한 번에 여러 단계씩 오른다. 12단계까지의 확률과 값은 그대로
-    deep: { from: 12, pop0: 1.5, pop1: 5, minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
+    deep: { from: 12, pop0: 1.5, pop1: 5, top: 100, pop2: 8, minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
     // 24일 = 8일씩 3막. 1막 배우기, 2막 확률 고치기, 3막 13단계 이상으로 버티기
     rent: [40, 55, 70, 90, 120, 160, 210, 280, 420, 630, 940, 1400, 2100, 3200, 4750, 7150, 9300, 12000, 15500, 20500, 26500, 34500, 45000, 58500],
     acts: [1, 9, 17],                                    // 막이 시작하는 날. 2·3막 첫날에는 도장 하나를 지워 준다
@@ -20,7 +20,7 @@
    
     puffTime: 0.95, gapTime: 0.5,                        // 한 번 부는 시간, 결과를 보는 시간(초)
     fin: { goal: 140, spare: 3, grace: 18, puffTime: 0.6, gapTime: 0.28, loyal: 10, cruel: 27, crowAt: 45, crowTime: 4.2, grabAt: [98, 122], grabNeed: 9, need: 2.3, lift0: 0.05, lift1: 0.17, rocket: 30 },
-    tough: [13, 30, 60],                                 // 이 단계부터 탈출 때 한 번씩 더 버틴다
+    tough: [13, 30, 60, 120],                                 // 이 단계부터 탈출 때 한 번씩 더 버틴다
 
   };
   // 상인이 파는 것. 값 = 그날 자릿세 x rate
@@ -112,7 +112,7 @@
   ];
   // 12단계까지는 원래 표, 그 뒤는 잠잠해졌다가 서서히 다시 위험해진다
   const D = CFG.deep;
-  const popAt = l => l < D.from ? CFG.pop[l] : D.pop0 + (D.pop1 - D.pop0) * (l - D.from) / (CFG.maxLevel - D.from);
+  const popAt = l => l < D.from ? CFG.pop[l] : l <= D.top ? D.pop0 + (D.pop1 - D.pop0) * (l - D.from) / (D.top - D.from) : D.pop1 + (D.pop2 - D.pop1) * (l - D.top) / (CFG.maxLevel - D.top);
   const jump = l => { let j = 1; for (const [a, n] of D.jump) if (l >= a) j = n; return j; };
   const worthAt = (() => { const v = [1]; for (let l = 0; l < CFG.maxLevel + 1; l++) v.push(v[l] * (l < D.from ? CFG.grow : D.up ** (1 / jump(l)))); return v; })();
   const heft = l => l <= 12 ? l : 12 + (l - 12) * 0.06;   // 의자를 띄우는 힘

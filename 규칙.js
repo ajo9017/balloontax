@@ -120,15 +120,16 @@
     get lastDay() { return CFG.rent.length; }
     get act() { return CFG.acts.filter(d => this.day >= d).length; }
     startDay() {
-      this.left = CFG.balloons + this.extra + (this.has('permit') ? 1 : 0); this.croc = 0; this.coupon = this.has('coupon'); this.gauge = 0; this.show = 0; this.best = 0; this.carry = this.mate('rocket') ? 4 : 0; this.nextSafe = 0; this.heart = this.mate('heart');
+      this.left = CFG.balloons + this.extra + (this.has('permit') ? 1 : 0); this.croc = 0; this.coupon = this.has('coupon'); this.gauge = 0; this.show = 0; this.best = 0; this.carry = this.mate('rocket') ? 4 : 0; this.nextSafe = 0; this.heart = this.mate('heart'); this.heartUsed = false;
       this.tip = this.mate('ice') ? Math.round(this.baseRent * 0.3) : 0; this.today = this.tip;
       this.gum = this.has('gum'); this.sold = []; this.b = null; this.stock(); this.next();
     }
+    blank(lv, value) { return { level: lv, value: value ?? CFG.base * worthAt[lv], n: 0, safe: 0, locked: false,
+        mul: 1, add: { grow: 0, big: 0 }, nx: {}, last: null, run: 0, ups: 0, wind: 0, foot: 0, leaks: 0, guard: false, tramp: this.has('tramp') }; }   // 새 풍선 하나. 뒤쪽 값들은 이 풍선에만 붙는 유물 효과
     next() {
       if (this.left <= 0) { this.b = null; return null; }
       this.left--; const lv = this.carry;
-      this.b = { level: lv, value: CFG.base * CFG.grow ** lv, n: 0, safe: this.nextSafe, locked: false,
-        mul: 1, add: { grow: this.croc, big: 0 }, nx: {}, last: null, run: 0, ups: 0, wind: 0, foot: 0, leaks: 0, guard: false, tramp: this.has('tramp') };   // 이 풍선에만 붙는 유물 효과
+      this.b = { ...this.blank(lv), safe: this.nextSafe, add: { grow: this.croc, big: 0 } };
       this.carry = 0; this.nextSafe = 0; this.croc = 0; return this.b;
     }
     odds(b = this.b) { const o = this.cells(b), t = KEYS.reduce((a, k) => a + o[k], 0); for (const k of KEYS) o[k] /= t;
@@ -161,7 +162,7 @@
       if (this.show > 0) { if (--this.show === 0) { ev.showEnd = true; ev.clap = H('clap'); } }
       else if (ev.res !== 'pop') this.gauge += o.pop * 100 * (this.has('drum') && o.pop >= 0.2 ? 2 : 1);
       if (ev.res === 'pop') {
-        if (this.heart) { this.heart = false; ev.saved = 'heart'; return ev; }
+        if (this.heart) { this.heart = false; this.heartUsed = true; ev.saved = 'heart'; return ev; }
         if (this.gum) { this.gum = false; b.locked = true; ev.saved = 'gum'; return ev; }
         if (b.tramp) { b.tramp = false; ev.res = 'leak'; fx('tramp', '트램펄린이 받았다!'); }
         else if (b.guard) { b.guard = false; ev.res = 'leak'; fx('spine', '등뼈가 버텼다!'); }
@@ -261,13 +262,13 @@
     }
     canTie() { return !!this.b && (this.chair.length < CFG.chairMax || this.swapAt() >= 0); }
     tie(tag) {
-      if (!this.canTie()) return null; const c = { level: this.b.level, tag, value: this.b.value * (this.b.mul || 1) }, k = perkOf(c.level), at = this.chair.length < CFG.chairMax ? this.chair.length : this.swapAt(), fresh = k && !this.mate(k.id) ? k : null; let out = null;
+      if (!this.canTie()) return null; const c = { level: this.b.level, tag, value: this.b.value * (this.b.mul || 1), b: { ...this.b } }, k = perkOf(c.level), at = this.chair.length < CFG.chairMax ? this.chair.length : this.swapAt(), fresh = k && !this.mate(k.id) ? k : null; let out = null;
       if (this.chair.length < CFG.chairMax) this.chair.push(c); else { const i = this.swapAt(); out = this.chair[i]; this.chair[i] = c; }
-      if (fresh?.id === 'heart') this.heart = true; this.b = null; return { fresh, out, at };
+      if (fresh?.id === 'heart') this.heart = !this.heartUsed; this.b = null; return { fresh, out, at };
     }
-    // 묶어 둔 풍선은 언제든 꺼내 팔 수 있다. 오늘 번 돈이 되고, 동료 능력과 탈출 때 띄우는 힘은 사라진다
+    // 묶어 둔 풍선은 펌프가 비었을 때 다시 꺼내 불 수 있다. 상태는 묶을 때 그대로, 꺼내 있는 동안 동료 능력은 쉰다
     tiedWorth(c) { return this.worth({ level: c.level, value: c.value ?? CFG.base * worthAt[c.level] }); }
-    sellTied(i) { const c = this.chair[i]; if (!c) return 0; const v = this.tiedWorth(c); this.chair.splice(i, 1); if (!this.mate('heart')) this.heart = false; this.today += v; this.best = Math.max(this.best, v); this.sold.push(c.level); return v; }
+    take(i) { const c = this.chair[i]; if (!c || this.b) return null; this.chair.splice(i, 1); if (!this.mate('heart')) this.heart = false; this.b = c.b ? { ...c.b } : this.blank(c.level, c.value); return this.b; }
     // 이어하기용 저장. 하루를 시작할 때의 상태만 담는다
     save() { const o = { v: 24, relics: [...this.relics], cash: this.cash }; for (const k of Game.KEEP) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }
     load(o) { if (!o || o.v !== 24 || !(o.day >= 1 && o.day <= this.lastDay)) return false; this.reset(); for (const k of Game.KEEP) if (o[k] !== undefined) this[k] = o[k]; this.cash = o.cash; this.relics = new Set(o.relics.filter(i => RELICS.some(r => r.id === i))); this.startDay(); return true; }

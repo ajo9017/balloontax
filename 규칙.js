@@ -15,7 +15,7 @@
     need: [3, 5, 7],                                     // 유물 기계에 넣을 풍선의 최소 단계 (일반, 희귀, 전설)
     reroll: 0.15,                                        // 유물 새로고침 첫 값 = 그날 자릿세의 15%. 할 때마다 두 배, 다음 날 처음 값으로
     refill: 3,                                           // 상인 물건이 팔리면 그 자리에 새 물건을 꺼내 놓는 횟수(방문마다)
-    specialEvery: 6, specialRate: [2, 3, 5, 5],          // 특별 상품이 나오는 간격과 값(그날 자릿세의 몇 배)
+    specialEvery: 6, specialRate: [4, 7, 12, 15],          // 특별 상품이 나오는 간격과 값(그날 자릿세의 몇 배)
     merchantEvery: 3, showtime: 100, showSec: 4, showSpeed: 2.5,   // 게이지가 100이면 showSec초 동안 안 터지고 펌프가 showSpeed배 빠르다. 바람샘은 나온다
    
     puffTime: 0.95, gapTime: 0.5,                        // 한 번 부는 시간, 결과를 보는 시간(초)

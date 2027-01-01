@@ -7,7 +7,7 @@
     // 13단계부터: 한 번에 여러 단계씩 오른다. 12단계까지의 확률과 값은 그대로
     deep: { from: 12, pop0: 1.5, pop1: 5, minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
     // 24일 = 8일씩 3막. 1막 배우기, 2막 확률 고치기, 3막 13단계 이상으로 버티기
-    rent: [40, 50, 70, 90, 110, 150, 190, 250, 330, 420, 550, 720, 930, 1200, 1550, 2050, 2450, 2950, 3550, 4250, 5100, 6100, 7350, 8800],
+    rent: [40, 50, 65, 85, 110, 140, 180, 230, 270, 340, 410, 500, 610, 740, 910, 1100, 1300, 1550, 1800, 2150, 2550, 3000, 3500, 4150],
     acts: [1, 9, 17],                                    // 막이 시작하는 날. 2·3막 첫날에는 도장 하나를 지워 준다
     relicDay: [1, 4, 9],                                 // 일반, 희귀, 전설 유물이 나오기 시작하는 날
     need: [3, 5, 7],                                     // 유물 기계에 넣을 풍선의 최소 단계 (일반, 희귀, 전설)
@@ -17,7 +17,7 @@
     tough: [13, 30, 60],                                 // 이 단계부터 탈출 때 한 번씩 더 버틴다
 
   };
-  // 외판원이 파는 것. 값 = 그날 자릿세 x rate
+  // 상인이 파는 것. 값 = 그날 자릿세 x rate
   const MODS = [
     { id: 'grow', name: '성공 칸 덧대기', desc: '성공 칸 +2', rate: 0.35, max: 4, do: g => g.wheel.grow += 2 },
     { id: 'leak', name: '바람샘 칸 떼기', desc: '바람샘 칸 -1', rate: 0.25, ok: g => g.wheel.leak > 0, do: g => g.wheel.leak-- },
@@ -67,18 +67,21 @@
   class Game {
     constructor(rng) { this.rng = rng || Math.random; this.reset(); }
     reset() {
-      this.day = 1; this.cash = 0; this.stamps = 0; this.relics = new Set(); this.mods = {}; this.wheel = { ...CFG.wheel }; this.popMinus = 0;
+      this.day = 1; this.cash = 0; this.today = 0; this.stamps = 0; this.relics = new Set(); this.mods = {}; this.wheel = { ...CFG.wheel }; this.popMinus = 0;
       this.cards = 0; this.extra = 0; this.pardon = false; this.spare = CFG.fin.spare; this.chair = []; this.coon = 0; this.pops = 0; this.over = null; this.bestLevel = 0; this.log = zero(); this.expected = zero(); this.startDay();
     }
     has(id) { return this.relics.has(id); }
     mate(id) { return this.chair.some(c => perkOf(c.level)?.id === id); }
     get baseRent() { return CFG.rent[this.day - 1]; }
     get rent() { return Math.round(this.baseRent * (this.mate('cactus') ? 0.8 : 1)); }
+    // 돈은 둘로 나뉜다. today: 오늘 번 돈(자릿세는 이것으로만), cash: 내 돈(상인에게만 쓴다. 자릿세에는 못 쓴다)
+    // 자릿세를 채우고 넘친 돈은 바로 내 돈처럼 쓸 수 있다
+    get money() { return this.cash + Math.max(0, this.today - this.rent); }
     get lastDay() { return CFG.rent.length; }
     get act() { return CFG.acts.filter(d => this.day >= d).length; }
     startDay() {
       this.left = CFG.balloons + this.extra; this.gauge = 0; this.show = 0; this.best = 0; this.carry = this.mate('rocket') ? 4 : 0; this.nextSafe = 0; this.heart = this.mate('heart');
-      this.tip = this.mate('ice') ? Math.round(this.baseRent * 0.3) : 0; this.cash += this.tip;
+      this.tip = this.mate('ice') ? Math.round(this.baseRent * 0.3) : 0; this.today = this.tip;
       this.gum = this.has('gum'); this.sold = []; this.b = null; this.stock(); this.next();
     }
     next() {
@@ -115,7 +118,7 @@
         ev.lost = b.value; this.pops++; if (this.has('pin')) this.carry = 3; if (this.mate('ghost')) { const q = Math.min(8, Math.floor(b.level / 2)); if (q > this.carry) { this.carry = q; ev.ghost = q; } } if (this.has('laugh')) this.nextSafe = 5; this.b = null; return ev;
       }
       if (ev.res === 'leak') {
-        if (this.has('corndog')) { ev.cash = b.value * 0.7; this.cash += ev.cash; }
+        if (this.has('corndog')) { ev.cash = b.value * 0.7; this.today += ev.cash; }
         if (b.level && this.mate('donut')) ev.donut = true;
         else if (b.level) { const q = b.level <= D.from ? b.level - 1 : Math.max(D.from, b.level - Math.ceil(jump(b.level) / 2)); b.value *= worthAt[q] / worthAt[b.level]; b.level = q; }
         if (this.has('voice')) this.gauge += 35;
@@ -131,15 +134,15 @@
       return ev;
     }
     worth(b = this.b) { return b.value * (this.has('ticket') ? 1.15 : 1); }
-    sell() { const b = this.b, v = this.worth(b); this.cash += v; this.best = Math.max(this.best, v); this.sold.push(b.level); this.b = null; return v; }
+    sell() { const b = this.b, v = this.worth(b); this.today += v; this.best = Math.max(this.best, v); this.sold.push(b.level); this.b = null; return v; }
     settle() {
-      const bonus = this.has('ribbon') ? this.best * 0.6 : 0; this.cash += bonus;
-      const need = this.rent, had = this.cash, ok = had >= need;
-      if (ok) this.cash -= need; else { this.cash = 0; this.stamps++; }
+      const bonus = this.has('ribbon') ? this.best * 0.6 : 0; this.today += bonus;
+      const need = this.rent, had = this.today, ok = had >= need, rest = ok ? had - need : 0;
+      this.cash += rest; this.today = 0; if (!ok) this.stamps++;
       if (this.stamps >= CFG.stamps) this.over = 'lose'; else if (this.day >= this.lastDay) this.over = 'win';
-      return { ok, need, had, bonus };
+      return { ok, need, had, bonus, rest };
     }
-    stock() {                                             // 유물 기계는 매일, 외판원은 3일마다
+    stock() {                                             // 유물 기계는 매일, 상인은 3일마다
       const mix = a => a.map(v => [this.rng(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
       const pool = mix(RELICS.filter(r => !this.has(r.id) && this.day >= CFG.relicDay[r.r]));
       this.shelf = pool.slice(0, 3).map(relic => ({ relic, need: CFG.need[relic.r], sold: false }));
@@ -153,7 +156,7 @@
     insert(i) { if (this.whyNot(i)) return null; const s = this.shelf[i], out = this.oldRelic; if (out) { this.relics.delete(out.id); if (out.id === 'hat') this.cards = 0; if (out.id === 'gum') this.gum = false; } s.sold = true; this.relics.add(s.relic.id); this.b = null; if (s.relic.id === 'gum') this.gum = true; return s.relic; }
     // 사기 전에 미리 보기: 지금 상태를 베껴서 거기에만 적용
     after(f) { const c = Object.assign(Object.create(Game.prototype), this, { wheel: { ...this.wheel }, relics: new Set(this.relics) }); f(c); return c; }
-    buy(i) { const s = this.goods[i]; if (!s || s.sold || this.cash < s.cost) return null; this.cash -= s.cost; s.sold = true; s.mod.do(this); this.mods[s.mod.id] = (this.mods[s.mod.id] || 0) + 1; return s.mod; }
+    buy(i) { const s = this.goods[i]; if (!s || s.sold || this.money < s.cost) return null; this.cash -= s.cost; s.sold = true; s.mod.do(this); this.mods[s.mod.id] = (this.mods[s.mod.id] || 0) + 1; return s.mod; }
     // 자리가 다 찼을 때 내릴 풍선: 같은 모양이 있으면 그것, 없으면 가장 낮은 단계. 바꿀 이유가 없으면 -1
     swapAt() {
       if (!this.b) return -1; const l = this.b.level, low = a => a.reduce((m, i) => m < 0 || this.chair[i].level < this.chair[m].level ? i : m, -1), all = this.chair.map((_, i) => i);
@@ -167,7 +170,7 @@
       if (fresh?.id === 'heart') this.heart = true; this.b = null; return { fresh, out };
     }
     // 이어하기용 저장. 하루를 시작할 때의 상태만 담는다
-    save() { const o = { v: 24, relics: [...this.relics], cash: this.cash - this.tip }; for (const k of Game.KEEP) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }
+    save() { const o = { v: 24, relics: [...this.relics], cash: this.cash }; for (const k of Game.KEEP) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }
     load(o) { if (!o || o.v !== 24 || !(o.day >= 1 && o.day <= this.lastDay)) return false; this.reset(); for (const k of Game.KEEP) if (o[k] !== undefined) this[k] = o[k]; this.cash = o.cash; this.relics = new Set(o.relics.filter(i => RELICS.some(r => r.id === i))); this.startDay(); return true; }
     nextDay() { this.day++; this.pardon = CFG.acts.includes(this.day) && this.stamps > 0; if (this.pardon) this.stamps--; this.startDay(); }
   }

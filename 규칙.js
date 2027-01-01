@@ -169,9 +169,9 @@
     }
     canTie() { return !!this.b && (this.chair.length < CFG.chairMax || this.swapAt() >= 0); }
     tie(tag) {
-      if (!this.canTie()) return null; const c = { level: this.b.level, tag }, k = perkOf(c.level), fresh = k && !this.mate(k.id) ? k : null; let out = null;
+      if (!this.canTie()) return null; const c = { level: this.b.level, tag }, k = perkOf(c.level), at = this.chair.length < CFG.chairMax ? this.chair.length : this.swapAt(), fresh = k && !this.mate(k.id) ? k : null; let out = null;
       if (this.chair.length < CFG.chairMax) this.chair.push(c); else { const i = this.swapAt(); out = this.chair[i]; this.chair[i] = c; }
-      if (fresh?.id === 'heart') this.heart = true; this.b = null; return { fresh, out };
+      if (fresh?.id === 'heart') this.heart = true; this.b = null; return { fresh, out, at };
     }
     // 이어하기용 저장. 하루를 시작할 때의 상태만 담는다
     save() { const o = { v: 24, relics: [...this.relics], cash: this.cash }; for (const k of Game.KEEP) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }

@@ -8,12 +8,14 @@
     // 13단계부터: 한 번에 여러 단계씩 오른다. 12단계까지의 확률과 값은 그대로
     deep: { from: 12, pop0: 1.5, pop1: 5, minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
     // 24일 = 8일씩 3막. 1막 배우기, 2막 확률 고치기, 3막 13단계 이상으로 버티기
-    rent: [40, 50, 70, 90, 120, 150, 200, 260, 330, 420, 530, 670, 840, 1050, 1350, 1700, 2000, 2400, 2900, 3500, 4200, 5000, 6050, 7250],
+    rent: [40, 50, 65, 80, 100, 120, 150, 190, 230, 280, 350, 420, 520, 630, 770, 940, 1100, 1250, 1450, 1700, 1950, 2300, 2650, 3050],
     acts: [1, 9, 17],                                    // 막이 시작하는 날. 2·3막 첫날에는 도장 하나를 지워 준다
     relicDay: [1, 4, 9],                                 // 일반, 희귀, 전설 유물이 나오기 시작하는 날
     relicOdds: [[1, 0, 0], [4, 0.35, 0], [9, 0.45, 0.15], [17, 0.45, 0.3]], // 이 날부터 [날, 희귀, 전설]이 한 칸에 나올 확률
     need: [3, 5, 7],                                     // 유물 기계에 넣을 풍선의 최소 단계 (일반, 희귀, 전설)
     reroll: 0.15,                                        // 유물 새로고침 첫 값 = 그날 자릿세의 15%. 할 때마다 두 배, 다음 날 처음 값으로
+    refill: 3,                                           // 상인 물건이 팔리면 그 자리에 새 물건을 꺼내 놓는 횟수(방문마다)
+    specialEvery: 6, specialRate: [2, 3, 5, 5],          // 특별 상품이 나오는 간격과 값(그날 자릿세의 몇 배)
     merchantEvery: 3, showtime: 100, showSec: 4, showSpeed: 2.5,   // 게이지가 100이면 showSec초 동안 안 터지고 펌프가 showSpeed배 빠르다. 바람샘은 나온다
    
     puffTime: 0.95, gapTime: 0.5,                        // 한 번 부는 시간, 결과를 보는 시간(초)
@@ -27,10 +29,19 @@
     { id: 'leak', name: '바람샘 칸 떼기', desc: '바람샘 칸 -1', rate: 0.25, ok: g => g.wheel.leak > 0, do: g => g.wheel.leak-- },
     { id: 'hold', name: '유지 칸 바꿔치기', desc: '유지 칸 1개를 대성공 칸으로', rate: 0.45, ok: g => g.wheel.hold > 0, do: g => { g.wheel.hold--; g.wheel.big++; } },
     { id: 'pop', name: '펑 칸 몰래 긁어내기', desc: '모든 단계에서 펑 칸 -1', rate: 0.5, max: 4, do: g => g.popMinus++ },
-    { id: 'extra', name: '빼돌린 풍선 상자', desc: '내일부터 매일 풍선 +1', rate: 0.9, ok: g => !g.extra, do: g => g.extra = 1 },
     { id: 'spare', name: '비상용 고무', desc: '마지막 밤에 쓸 예비 풍선 +1', rate: 0.3, max: 3, do: g => g.spare++ },
-    { id: 'slot', name: '선반 칸 늘리기', desc: '유물 칸 +1', rate: 0.4, max: 2, do: () => {} },   // 칸 수는 relicMax가 mods.slot으로 센다
     { id: 'free', name: '덤 풍선', desc: '오늘 바로 새 풍선 +1', rate: 0.3, do: g => g.left++ },
+    // 특별 상품: 아주 비싸다. 6일마다 하나씩 나오고, 바로 전 방문에서 상인이 무엇을 얼마에 가져올지 알려 준다
+    { id: 'slot', big: 1, name: '선반 칸 늘리기', desc: '유물 칸 +1', max: 2, do: () => {} },   // 칸 수는 relicMax가 mods.slot으로 센다
+    { id: 'bay', big: 1, name: '걸이 칸 늘리기', desc: '탈출용 풍선 칸 +1', max: 1, do: () => {} },   // chairMax가 mods.bay로 센다
+    { id: 'extra', big: 1, name: '빼돌린 풍선 상자', desc: '내일부터 매일 아침 풍선 +1', ok: g => !g.extra, do: g => g.extra = 1 },
+    // 귀한 물건: 2막부터 한 칸, 3막부터 두 칸에 나온다. 또 살 때마다 up배 비싸진다
+    { id: 'vip', lux: 1, name: '단골 초대장', desc: '풍선 파는 값 +15%', rate: 2, up: 1.8, max: 5, do: () => {} },
+    { id: 'time', lux: 1, name: '앙코르 간판', desc: '쇼타임 +1초', rate: 2, up: 1.8, max: 3, do: () => {} },
+    { id: 'start', lux: 1, name: '미리 불어 둔 상자', desc: '새 풍선이 1단계 높게 시작', rate: 2.5, up: 1.8, max: 3, do: () => {} },
+    { id: 'tank', lux: 1, name: '의자 밑 바람통', desc: '탈출을 15m 위에서 시작', rate: 2, up: 1.8, max: 3, do: () => {} },
+    { id: 'insure', lux: 1, name: '풍선 보험증', desc: '다음 펑 한 번을 바람샘으로', rate: 1.5, ok: g => g.insured < 3, do: g => g.insured++ },
+    { id: 'eraser', lux: 1, name: '계약서 지우개', desc: '계약서 도장 1개 지우기', rate: 4, ok: g => g.stamps > 0, do: g => { if (g.stamps > 0) g.stamps--; } },
   ];
   // 13단계부터 3단계마다 바뀌는 모양의 능력 (모양.js 순서와 같음). 의자에 묶은 순간부터 작동, 같은 모양은 한 번만
   const PERKS = [
@@ -110,7 +121,7 @@
   class Game {
     constructor(rng) { this.rng = rng || Math.random; this.reset(); }
     reset() {
-      this.day = 1; this.cash = 0; this.today = 0; this.stamps = 0; this.relics = new Set(); this.mods = {}; this.wheel = { ...CFG.wheel }; this.popMinus = 0;
+      this.day = 1; this.cash = 0; this.today = 0; this.stamps = 0; this.insured = 0; this.special = null; this.relics = new Set(); this.mods = {}; this.wheel = { ...CFG.wheel }; this.popMinus = 0;
       this.cards = 0; this.extra = 0; this.pardon = false; this.spare = CFG.fin.spare; this.chair = []; this.coon = 0; this.pops = 0; this.over = null; this.bestLevel = 0; this.log = zero(); this.expected = zero(); this.startDay();
     }
     has(id) { return this.relics.has(id); }
@@ -139,7 +150,7 @@
     showTick(dt, busy) { const b = this.b; if (!b || !b.show) return null; b.show = Math.max(busy ? 0.001 : 0, b.show - dt); if (b.show) return null; const clap = this.has('clap'); if (clap) this.rise(b, 2); return { clap }; }
     next() {
       if (this.left <= 0) { this.b = null; return null; }
-      this.left--; const lv = this.carry;
+      this.left--; const lv = this.carry + (this.mods.start || 0);
       this.b = { ...this.blank(lv), safe: this.nextSafe, add: { grow: this.croc, big: 0 } };
       this.carry = 0; this.nextSafe = 0; this.croc = 0; return this.b;
     }
@@ -176,6 +187,7 @@
         if (this.gum) { this.gum = false; b.locked = true; ev.saved = 'gum'; return ev; }
         if (b.tramp) { b.tramp = false; ev.res = 'leak'; fx('tramp', '트램펄린이 받았다!'); }
         else if (b.guard) { b.guard = false; ev.res = 'leak'; fx('spine', '등뼈가 버텼다!'); }
+        else if (this.insured > 0) { this.insured--; ev.res = 'leak'; fx('insure', '보험 처리!'); }
       }
       if (ev.res === 'pop') {
         if (this.has('cpr') && this.rng() < 0.35) { const q = Math.floor(b.level / 2); b.value *= worthAt[q] / worthAt[b.level]; b.level = q; ev.saved = 'cpr'; return ev; }
@@ -221,10 +233,10 @@
         if (H('mega') && this.rng() < 0.3) { this.rise(b, 1); fx('mega', '메아리 +1단계!'); }
       } else b.run = 0;
       this.bestLevel = Math.max(this.bestLevel, b.level);
-      if (b.gauge >= CFG.showtime && !b.show) { b.gauge = 0; b.show = CFG.showSec + (H('bulb') ? 2 : 0); b.showMax = b.show; ev.showStart = true; }
+      if (b.gauge >= CFG.showtime && !b.show) { b.gauge = 0; b.show = CFG.showSec + (H('bulb') ? 2 : 0) + (this.mods.time || 0); b.showMax = b.show; ev.showStart = true; }
       return ev;
     }
-    worth(b = this.b) { return b.value * (b.mul || 1) * (this.has('ticket') ? 1.15 : 1) * (this.has('gold') && b.level >= 12 ? 1.5 : 1); }
+    worth(b = this.b) { return b.value * (b.mul || 1) * (1 + 0.15 * (this.mods.vip || 0)) * (this.has('ticket') ? 1.15 : 1) * (this.has('gold') && b.level >= 12 ? 1.5 : 1); }
     sell() { const b = this.b, v = this.worth(b); this.today += v; this.best = Math.max(this.best, v); this.sold.push(b.level); this.b = null; return v; }
     settle() {
       const bonus = this.has('ribbon') ? this.best * 0.6 : 0; this.today += bonus;
@@ -233,11 +245,25 @@
       if (this.stamps >= CFG.stamps) this.over = 'lose'; else if (this.day >= this.lastDay) this.over = 'win';
       return { ok, need, had, bonus, rest, oops };
     }
+    // 다음 특별 상품을 미리 정한다. 값도 이때 정해져서 돈을 모을 목표가 된다
+    planSpecial() {
+      const e = CFG.specialEvery, day = this.day % e === 0 ? this.day : this.day + CFG.merchantEvery; if (this.day % CFG.merchantEvery || day % e || day > this.lastDay || this.special?.day === day) return;
+      let c = MODS.filter(m => m.big && (!m.ok || m.ok(this)) && (this.mods[m.id] || 0) < (m.max || 1)); if (day === this.lastDay) c = c.filter(m => m.id !== 'extra');
+      if (!c.length) { this.special = null; return; }
+      const fresh = c.filter(m => m.id !== this.special?.id), q = fresh.length ? fresh : c; this.special = { id: q[Math.floor(this.rng() * q.length)].id, day, cost: Math.round(CFG.rent[day - 1] * CFG.specialRate[day / e - 1] / 10) * 10 };
+    }
+    get specialCost() { return this.special ? Math.round(this.special.cost * (this.has('regular') ? 0.65 : 1)) : 0; }
+    // 아직 안 온 특별 상품 예고
+    get teaser() { return this.special && this.special.day > this.day ? { ...MODS.find(m => m.id === this.special.id), day: this.special.day, cost: this.specialCost } : null; }
+    get chairMax() { return CFG.chairMax + (this.mods.bay || 0); }
+    priceOf(m) { return Math.round(this.baseRent * m.rate * (m.up || 1) ** (this.mods[m.id] || 0) * (this.has('regular') ? 0.65 : 1)); }
     stock() {                                             // 유물 기계는 매일, 상인은 3일마다
       const mix = a => a.map(v => [this.rng(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
       this.rerolls = 0; this.passed = {}; this.free = this.day === 1 && !this.relics.size; this.stockRelics();   // 첫날에는 유물 하나가 공짜
       this.merchant = this.day % CFG.merchantEvery === 0;
-      this.goods = this.merchant ? mix(MODS.filter(m => (!m.ok || m.ok(this)) && (this.mods[m.id] || 0) < (m.max || 99))).slice(0, 3).map(mod => ({ mod, cost: Math.round(this.baseRent * mod.rate * (this.has('regular') ? 0.65 : 1)), sold: false })) : [];
+      this.refill = CFG.refill; this.planSpecial(); const sp = this.merchant && this.special?.day === this.day ? MODS.find(m => m.id === this.special.id) : null;
+      const pool = this.merchant ? mix(MODS.filter(m => !m.big && (!m.ok || m.ok(this)) && (this.mods[m.id] || 0) < (m.max || 99))) : [], nl = this.day >= CFG.acts[2] ? sp ? 1 : 2 : this.day >= CFG.acts[1] ? 1 : 0, lux = pool.filter(m => m.lux).slice(0, nl), low = pool.filter(m => !m.lux).slice(0, 3 - lux.length - (sp ? 1 : 0));
+      this.goods = [...low, ...lux, ...(sp ? [sp] : [])].map(mod => ({ mod, cost: mod.big ? this.specialCost : this.priceOf(mod), sold: false }));
     }
     // 칸마다 등급을 먼저 뽑고 그 안에서 고른다. 오늘 이미 지나친 유물은 지나칠 때마다 나올 무게가 절반
     stockRelics() {
@@ -265,17 +291,19 @@
     insert(i, out) { if (this.whyNot(i) || this.full && !this.relics.has(out)) return null; const s = this.shelf[i]; if (this.full) this.swapRelic(out, s.relic.id); else this.relics.add(s.relic.id); s.sold = true; if (this.free) this.free = false; else this.b = null; if (s.relic.id === 'gum') this.gum = true; if (s.relic.id === 'coupon') this.coupon = true; if (s.relic.id === 'regular') for (const q of this.goods) q.cost = Math.round(q.cost * 0.65); return s.relic; }
     // 사기 전에 미리 보기: 지금 상태를 베껴서 거기에만 적용
     after(f) { const c = Object.assign(Object.create(Game.prototype), this, { wheel: { ...this.wheel }, relics: new Set(this.relics) }); f(c); return c; }
-    buy(i) { const s = this.goods[i]; if (!s || s.sold || this.money < s.cost) return null; this.cash -= s.cost; s.sold = true; s.mod.do(this); this.mods[s.mod.id] = (this.mods[s.mod.id] || 0) + 1; return s.mod; }
+    buy(i) { const s = this.goods[i]; if (!s || s.sold || this.money < s.cost) return null; this.cash -= s.cost; s.sold = true; s.mod.do(this); this.mods[s.mod.id] = (this.mods[s.mod.id] || 0) + 1;
+      if (!s.mod.big && this.refill > 0) { const c = MODS.filter(m => !m.big && !!m.lux === !!s.mod.lux && m !== s.mod && !this.goods.some(g => g !== s && g.mod === m) && (!m.ok || m.ok(this)) && (this.mods[m.id] || 0) < (m.max || 99)); if (c.length) { this.refill--; const mod = c[Math.floor(this.rng() * c.length)]; this.goods[i] = { mod, cost: this.priceOf(mod), sold: false }; } }
+      return s.mod; }
     // 자리가 다 찼을 때 내릴 풍선: 같은 모양이 있으면 그것, 없으면 가장 낮은 단계. 바꿀 이유가 없으면 -1
     swapAt() {
       if (!this.b) return -1; const l = this.b.level, low = a => a.reduce((m, i) => m < 0 || this.chair[i].level < this.chair[m].level ? i : m, -1), all = this.chair.map((_, i) => i);
       const same = perkOf(l) ? all.filter(i => perkOf(this.chair[i].level) === perkOf(l)) : []; if (same.length) { const i = low(same); return this.chair[i].level < l ? i : -1; }
       const i = low(all); return perkOf(l) && !perkOf(this.chair[i].level) || this.chair[i].level < l ? i : -1;
     }
-    canTie() { return !!this.b && (this.chair.length < CFG.chairMax || this.swapAt() >= 0); }
+    canTie() { return !!this.b && (this.chair.length < this.chairMax || this.swapAt() >= 0); }
     tie(tag) {
-      if (!this.canTie()) return null; const c = { level: this.b.level, tag, value: this.b.value * (this.b.mul || 1), b: { ...this.b } }, k = perkOf(c.level), at = this.chair.length < CFG.chairMax ? this.chair.length : this.swapAt(), fresh = k && !this.mate(k.id) ? k : null; let out = null;
-      if (this.chair.length < CFG.chairMax) this.chair.push(c); else { const i = this.swapAt(); out = this.chair[i]; this.chair[i] = c; }
+      if (!this.canTie()) return null; const c = { level: this.b.level, tag, value: this.b.value * (this.b.mul || 1), b: { ...this.b } }, k = perkOf(c.level), at = this.chair.length < this.chairMax ? this.chair.length : this.swapAt(), fresh = k && !this.mate(k.id) ? k : null; let out = null;
+      if (this.chair.length < this.chairMax) this.chair.push(c); else { const i = this.swapAt(); out = this.chair[i]; this.chair[i] = c; }
       if (fresh?.id === 'heart') this.heart = !this.heartUsed; this.b = null; return { fresh, out, at };
     }
     // 묶어 둔 풍선은 펌프가 비었을 때 다시 꺼내 불 수 있다. 상태는 묶을 때 그대로, 꺼내 있는 동안 동료 능력은 쉰다
@@ -286,13 +314,13 @@
     load(o) { if (!o || o.v !== 24 || !(o.day >= 1 && o.day <= this.lastDay)) return false; this.reset(); for (const k of Game.KEEP) if (o[k] !== undefined) this[k] = o[k]; this.cash = o.cash; this.relics = new Set(o.relics.filter(i => RELICS.some(r => r.id === i))); this.startDay(); return true; }
     nextDay() { this.day++; this.pardon = CFG.acts.includes(this.day) && this.stamps > 0; if (this.pardon) this.stamps--; this.startDay(); }
   }
-  Game.KEEP = ['day', 'stamps', 'mods', 'wheel', 'popMinus', 'cards', 'extra', 'spare', 'chair', 'coon', 'pops', 'bestLevel', 'log', 'expected'];
+  Game.KEEP = ['day', 'stamps', 'insured', 'special', 'mods', 'wheel', 'popMinus', 'cards', 'extra', 'spare', 'chair', 'coon', 'pops', 'bestLevel', 'log', 'expected'];
   // 피날레: 의자에 풍선을 묶고 탈출. 그림 없이 규칙만
   class Finale {
     constructor(g) {
       const F = CFG.fin; this.g = g; this.F = F; this.list = g.chair.map(c => ({ ...c, hp: toughOf(c.level) })); this.boost = this.ally('rocket') ? F.rocket : 0; this.chomp = this.ally('dino'); g.heart = g.mate('heart'); this.x = 0; this.alt = 0; this.top = 0; this.v = 0; this.t = 0; this.darts = []; this.dt = 2.5; this.over = null;
       this.mood = g.pops <= F.loyal ? 'loyal' : g.pops >= F.cruel ? 'cruel' : 'plain'; this.shield = this.mood === 'loyal' ? 2 : 0; this.betray = this.mood === 'cruel';
-      this.crows = []; this.ct = 1.2; this.shooed = 0; this.grab = null; this.grabs = F.grabAt.slice(); this.mate = g.coon > 0;
+      this.crows = []; this.ct = 1.2; this.shooed = 0; this.grab = null; this.grabs = F.grabAt.slice(); this.mate = g.coon > 0; this.alt = this.top = 15 * (g.mods.tank || 0);
       g.left = g.spare; g.b = null; g.park = []; g.carry = 0; g.nextSafe = 0; g.next();
     }
     ally(id) { return this.list.some(c => perkOf(c.level)?.id === id); }

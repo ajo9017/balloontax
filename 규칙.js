@@ -306,10 +306,11 @@
       const same = perkOf(l) ? all.filter(i => perkOf(this.chair[i].level) === perkOf(l)) : []; if (same.length) { const i = low(same); return this.chair[i].level < l ? i : -1; }
       const i = low(all); return perkOf(l) && !perkOf(this.chair[i].level) || this.chair[i].level < l ? i : -1;
     }
-    canTie() { return !!this.b && (this.chair.length < this.chairMax || this.swapAt() >= 0); }
-    tie(tag) {
-      if (!this.canTie()) return null; const c = { level: this.b.level, tag, value: this.b.value * (this.b.mul || 1), b: { ...this.b } }, k = perkOf(c.level), at = this.chair.length < this.chairMax ? this.chair.length : this.swapAt(), fresh = k && !this.mate(k.id) ? k : null; let out = null;
-      if (this.chair.length < this.chairMax) this.chair.push(c); else { const i = this.swapAt(); out = this.chair[i]; this.chair[i] = c; }
+    // i: 꽉 찼을 때 바꿀 칸. 안 적으면 swapAt이 고른다. 빠진 풍선은 버리지 않고 되돌려 둔 풍선(park)으로 옮긴다
+    canTie(i) { return !!this.b && (this.chair.length < this.chairMax || this.park.length < 10 && (!!this.chair[i] || this.swapAt() >= 0)); }
+    tie(tag, i) {
+      if (!this.canTie(i)) return null; const c = { level: this.b.level, tag, value: this.b.value * (this.b.mul || 1), b: { ...this.b } }, k = perkOf(c.level), at = this.chair.length < this.chairMax ? this.chair.length : this.chair[i] ? i : this.swapAt(), fresh = k && !this.mate(k.id) ? k : null; let out = null;
+      if (this.chair.length < this.chairMax) this.chair.push(c); else { out = this.chair[at]; this.chair[at] = c; this.park.push({ gauge: 0, show: 0, ...(out.b || this.blank(out.level, out.value)), tag: out.tag }); if (!this.mate('heart')) this.heart = false; }
       if (fresh?.id === 'heart') this.heart = !this.heartUsed; this.b = null; return { fresh, out, at };
     }
     // 묶어 둔 풍선은 펌프가 비었을 때 다시 꺼내 불 수 있다. 상태는 묶을 때 그대로, 꺼내 있는 동안 동료 능력은 쉰다

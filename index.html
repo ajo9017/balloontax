@@ -84,7 +84,7 @@ body.saving #sva{opacity:1;pointer-events:auto}body.saving #sva:before,body.savi
 <div class="go"><button id="rqSend">보내기</button><button id="rqClose">닫기</button></div><div id="rqMsg" role="status"></div>
 <button id="rqOwner" class="lk"></button><div id="rqRow" hidden><input id="rqCode" type="password" placeholder="주인 코드" autocomplete="off" aria-label="주인 코드"><button id="rqSave">저장</button></div>
 <h3>요청 현황</h3><div id="rqList"></div></div></div>
-<script src="규칙.js?v=1798900466"></script><script src="대사.js?v=1798900466"></script><script src="모양2.js?v=1798900466"></script><script src="모양.js?v=1798900466"></script><script src="요청.js?v=1798900466"></script>
+<script src="규칙.js?v=1798903623"></script><script src="대사.js?v=1798903623"></script><script src="모양2.js?v=1798903623"></script><script src="모양.js?v=1798903623"></script><script src="요청.js?v=1798903623"></script>
 <script>setTimeout(()=>{if(!window.__ready)document.getElementById('err').textContent='3D 도구를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},9000)</script>
 <script type="module">
 import * as THREE from 'three';
@@ -94,8 +94,8 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-const {CFG,RELICS,KEYS,Game,Finale,jump,worthAt,MODS,PERKS,formOf,perkOf,toughOf,MIRROR,Duel}=window.Balloon,$=i=>document.getElementById(i),G=new Game();
-const usd=n=>'$'+Math.round(n).toLocaleString('en-US'),R=(a,b)=>a+Math.random()*(b-a),bags=new WeakMap(),pick=a=>{let b=bags.get(a);if(!b)bags.set(a,b={q:[],last:null});if(!b.q.length){b.q=[...a].sort(()=>Math.random()-.5);if(b.q.length>1&&b.q.at(-1)===b.last)b.q.unshift(b.q.pop())}return b.last=b.q.pop()},cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const {CFG,RELICS,KEYS,Game,Finale,worthAt,MODS,PERKS,formOf,perkOf,toughOf,MIRROR,Duel}=window.Balloon,$=i=>document.getElementById(i),G=new Game();
+const usd=n=>{n=Math.round(n);if(n<1e8)return'$'+n.toLocaleString('en-US');let i=0,v=n/1e8;while(v>=1e4&&i<8){v/=1e4;i++}return'$'+(v<100?Math.floor(v*10)/10:Math.floor(v)).toLocaleString('en-US')+'억조경해자양구간정'[i]},R=(a,b)=>a+Math.random()*(b-a),bags=new WeakMap(),pick=a=>{let b=bags.get(a);if(!b)bags.set(a,b={q:[],last:null});if(!b.q.length){b.q=[...a].sort(()=>Math.random()-.5);if(b.q.length>1&&b.q.at(-1)===b.last)b.q.unshift(b.q.pop())}return b.last=b.q.pop()},cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const COL={pop:'#ff6a4d',leak:'#e39a45',hold:'#b9b6ac',grow:'#7fd1a0',big:'#ffd75a'},KO={pop:'펑',leak:'바람샘',hold:'유지',grow:'성공',big:'대성공'};
 
 /* ---------- 대사 ---------- */
@@ -384,7 +384,7 @@ function cellBoard(c,c2){const key=JSON.stringify([c,c2]);if(key===cbKey)return;
    else{g.fillStyle='#0003';g.fillRect(x+3,Y+4,sz,sz);g.fillStyle=COL[k];g.fillRect(x,Y,sz,sz);g.fillStyle='#ffffff50';g.fillRect(x,Y,sz,7);if(plus){g.fillStyle='#14502c';g.fillRect(x+m-4,Y+sz*.22,8,sz*.56);g.fillRect(x+sz*.22,Y+m-4,sz*.56,8)}}
    if(i>=Math.min(v,w)&&i<Math.max(v,w)){g.strokeStyle='#1a1010';g.lineWidth=5;g.strokeRect(x,Y,sz,sz)}}
   y+=Math.ceil(show[n]/N)*ls+6});
- g.textAlign='center';g.fillStyle='#7a1f24';g.font='800 31px "Malgun Gothic",sans-serif';g.fillText('+ 늘어난 칸   × 없앤 칸',W/2,H-76);g.fillStyle='#5a3a20';g.font='700 27px "Malgun Gothic",sans-serif';g.fillText('풍선이 커질수록 펑과 바람샘이 늘어납니다',W/2,H-36);cbT.needsUpdate=true}
+ g.textAlign='center';g.fillStyle='#7a1f24';g.font='800 31px "Malgun Gothic",sans-serif';g.fillText('+ 늘어난 칸   × 없앤 칸',W/2,H-76);g.fillStyle='#5a3a20';g.font='700 27px "Malgun Gothic",sans-serif';g.fillText('풍선이 커질수록 펑 한 칸이 더 세집니다',W/2,H-36);cbT.needsUpdate=true}
 function oddsDraw(){const b=G.b||{level:obL,safe:0};obL=b.level;let n=null;if(state==='play'&&phase!=='puff'&&aim){const i=+aim[4];if(aim.startsWith('good')){const g=G.goods[i];if(g&&!g.sold&&merOpen())n=G.after(c=>g.mod.do(c))}else if(aim.startsWith('slot')){const q=G.shelf[i];if(q&&!q.sold&&!G.full)n=G.after(c=>c.relics.add(q.relic.id))}else if(swapI>=0&&aim.startsWith('own')){const q=ownList()[+aim.slice(3)];if(q?.kind==='유물')n=G.after(c=>c.swapRelic(q.id,G.shelf[swapI].relic.id))}}
  cellBoard(G.table(),n&&n.table());const o=G.odds(b),o2=n&&n.odds(b),key=KEYS.map(k=>[o[k].toFixed(4),o2?o2[k].toFixed(4):'']).join()+obK+(obT>0);if(key===obKey)return;obKey=key;
  const hot=k=>obT>0&&obK===k,pc=v=>(v*100).toFixed(1);
@@ -561,9 +561,9 @@ $('bulbs').replaceChildren(...Array.from({length:10},()=>document.createElement(
 
 $('pips').replaceChildren(...Array.from({length:12},(_,i)=>{const d=document.createElement('div');d.innerHTML='<i></i>';return d}));
 function prog(){const b=G.b,f=$('pbar').firstChild,t=$('pbar').lastChild;if(!b){$('pl').innerHTML=grip?'<b>펌프를 누르면</b> 끼웁니다':waitPick?G.left||G.park.length?'펌프가 비었습니다 · <b>'+(G.chair.length||G.park.length?'풍선을 골라 옮기세요':'새 풍선을 옮기세요')+'</b>':'새 풍선 끝 · <b>탈출용 풍선</b>은 더 불 수 있습니다':G.left?'다음 풍선 준비 중':state==='fin'?'예비 풍선을 다 썼습니다':'오늘 풍선을 다 썼습니다';$('pr').textContent='';f.style.width='0';t.textContent='';[...$('pips').children].forEach(d=>d.firstChild.className='');return}
- const top=b.level>=CFG.maxLevel,risk=G.odds().pop;$('pl').innerHTML=`<b>${b.level}단계</b>${state==='fin'?'':' '+usd(G.worth())}`;const nl=Math.min(CFG.maxLevel,b.level+jump(b.level)),dp=b.level>12,pn=dp?Math.ceil((b.level-12)/(CFG.maxLevel-12)*12):b.level;$('pr').innerHTML=top?'최고 단계':`다음 <b>${nl}단계</b>${state==='fin'?'':' '+usd(G.worth()*worthAt[nl]/worthAt[b.level])}`;$('pips').classList.toggle('deep',dp);silShow(state!=='fin'&&b.level>=12&&!top?stageOf(nl)===stageOf(b.level)?stageOf(Math.min(100,nl+3)):stageOf(nl):0);[...$('pips').children].forEach((d,i)=>d.firstChild.className=i<pn?'on':i===pn?'nx':'');
+ const top=b.level>=CFG.maxLevel,risk=G.odds().pop;$('pl').innerHTML=`<b>${b.level}단계</b>${state==='fin'?'':' '+usd(G.worth())}`;const nl=Math.min(CFG.maxLevel,b.level+1),dp=b.level>12,pn=dp?Math.ceil((b.level-12)/(CFG.maxLevel-12)*12):b.level;$('pr').innerHTML=top?'최고 단계':`다음 <b>${nl}단계</b>${state==='fin'?'':' '+usd(G.worth()*worthAt[nl]/worthAt[b.level])}`;$('pips').classList.toggle('deep',dp);silShow(state!=='fin'&&b.level>=12&&!top?stageOf(nl)===stageOf(b.level)?stageOf(Math.min(CFG.maxLevel,nl+2)):stageOf(nl):0);[...$('pips').children].forEach((d,i)=>d.firstChild.className=i<pn?'on':i===pn?'nx':'');
  if(phase==='puff'){f.style.transition='none';f.style.width=Math.min(100,pt*100)+'%';f.style.background=risk>.3?'#ff6a4d':risk>.14?'#f0a040':'#7fd1a0';t.textContent=risk>0?'펑 '+(risk*100).toFixed(0)+'%':'안전'}
- else if(phase==='gap'){const k=progState.k;f.style.transition=k==='hold'||k==='leak'?'width .25s':'none';f.style.width=k==='grow'||k==='big'?'100%':'0%';f.style.background=COL[k]||'#7fd1a0';t.textContent=b.level>12?(k==='big'?'대성공!':k==='grow'?'성공!':k==='leak'?'바람샘':k==='hold'?'유지':''):k==='big'?'두 단계 상승!':k==='grow'?'단계 상승!':k==='leak'?'한 단계 하락':k==='hold'?'유지':''}
+ else if(phase==='gap'){const k=progState.k;f.style.transition=k==='hold'||k==='leak'?'width .25s':'none';f.style.width=k==='grow'||k==='big'?'100%':'0%';f.style.background=COL[k]||'#7fd1a0';t.textContent=k==='big'?'두 단계 상승!':k==='grow'?'단계 상승!':k==='leak'?'한 단계 하락':k==='hold'?'유지':''}
  else{f.style.transition='width .15s';f.style.width='0%';t.textContent=G.canPuff()?'꾹 누르면 차오릅니다':G.b.locked?'껌이 붙어 더 불 수 없음':'더 불 수 없음'}}
 function hud(){rackSync();const F=state==='fin';if(F)$('day').textContent='마지막 밤: 탈출';else{$('day').textContent=`${G.act}막 · ${G.day}일째 밤 / ${G.lastDay}일`;$('cash').innerHTML=`오늘 번 돈 <b>${usd(G.today)}</b> / 자릿세 ${usd(G.rent)}`;const i=$('bar').firstChild;i.style.width=Math.min(100,G.today/G.rent*100)+'%';i.style.background=G.today>=G.rent?'#7fd1a0':'#f2b63c';$('left').innerHTML=`내 돈 <b>${usd(G.money)}</b> <small>상인·새로고침에 쓰는 돈</small><br>유물 토큰 <b>${G.tokens}</b>개<br>계약서 도장 ${G.stamps}/${CFG.stamps}${G.teaser?`<br><span style="color:#ffcf63">★ ${G.teaser.day}일 ${G.teaser.name} ${usd(G.teaser.cost)}</span>`:''}`}
  $('rel').innerHTML=[...G.relics].map(i=>RELICS.find(r=>r.id===i).name+(i==='hat'?` (${G.cards}/4)`:i==='gum'?(G.gum?' (남음)':' (씀)'):'')).concat(G.insured?'풍선 보험 '+G.insured+'장':[]).join('<br>');
@@ -852,7 +852,7 @@ function finish(kind){drop();fxOff();if(kind==='fired'){BOSS.position.set(0,0,-3
 /* 이어하기: 하루가 시작될 때마다 이 브라우저에 저장 */
 let practice=false;const SK='balloontax.save',saved=()=>{try{return JSON.parse(localStorage.getItem(SK))}catch{return null}};
 /* 날마다 시작할 때의 상태를 모아 둔다. 세이브 파일에는 이것이 모두 들어가서 원하는 날부터 다시 해 볼 수 있다 */
-const SH='balloontax.days',days=()=>{let a=[];try{a=JSON.parse(localStorage.getItem(SH))||[]}catch{}const o=saved();if(o?.v===24&&!a.some(q=>q.day===o.day))a=[...a.filter(q=>q.day<o.day),o];return a};
+const SH='balloontax.days',days=()=>{let a=[];try{a=JSON.parse(localStorage.getItem(SH))||[]}catch{}const o=saved();if(o?.v>=24&&!a.some(q=>q.day===o.day))a=[...a.filter(q=>q.day<o.day),o];return a};
 function keep(){if(!practice)try{const o=G.save();localStorage.setItem(SH,JSON.stringify([...days().filter(q=>q.day<o.day),o]));localStorage.setItem(SK,JSON.stringify(o))}catch{}}
 /* 세이브 파일을 두는 폴더. 웹 게임은 경로를 스스로 정할 수 없어서 처음 한 번 플레이어가 고르고, 그 뒤로는 기억해 바로 저장한다.
    고른 폴더가 '벌룬택스'면 그대로, '게임'이면 그 안에 '벌룬택스', 그 밖이면 '게임/벌룬택스'를 만든다. 지원하지 않는 브라우저(휴대폰, 파이어폭스 등)는 다운로드 */
@@ -872,7 +872,7 @@ function svPick(a){const b=$('svD');if(!a.length){b.textContent='이 파일은 �
 $('svOut').style.display=days().length?'':'none';$('svOut').onclick=async()=>{const q=await svOut();$('svD').textContent=q?.n?`${q.where}에 ${q.n}일째 기록까지 저장했습니다.`:q?'저장을 취소했습니다.':'아직 저장할 기록이 없습니다.'};$('svIn').onclick=svOpen;$('svDir').onclick=async()=>{try{const h=await svPickDir();$('svD').textContent=`이제 세이브 파일을 '${h.name}' 폴더에 저장합니다.`}catch(e){if(e.name!=='AbortError')$('svD').textContent='그 폴더에는 저장할 수 없습니다. 다른 폴더를 골라 주세요.'}};svName();$('svF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)svPick(f.size>4e5?[]:svRead(await f.text()))};
 const svKey=async()=>{if(state==='mir')return;down=false;for(const k in keys)keys[k]=false;const q=await svOut();say(q?.n?`${q.where}에 저장했습니다. <b>${q.n}일째 밤이 시작될 때</b>의 상태까지 들어 있습니다.`:q?'저장을 취소했습니다.':'아직 저장할 기록이 없습니다.',3.4,3)};$('svKey').onclick=e=>{e.target.blur();svKey()};for(const t of['pointerdown','pointerup'])$('svKey').addEventListener(t,e=>e.stopPropagation());
 function drop(){if(!practice)try{localStorage.removeItem(SK)}catch{}}
-{const o=saved();if(o?.v===24&&o.day>1){$('cont').style.display='';$('cont').textContent=`이어하기 (${o.day}일째 밤)`;$('go').textContent='처음부터';$('go').style.background='#c9b78e'}}
+{const o=saved();if(o?.v>=24&&o.day>1){$('cont').style.display='';$('cont').textContent=`이어하기 (${o.day}일째 밤)`;$('go').textContent='처음부터';$('go').style.background='#c9b78e'}}
 $('cont').onclick=e=>{const o=saved();begin(e);G.load(o);beginDay()};
 const begin=e=>{practice=false;opt.shake=$('shk').checked;audio();$('hud').style.display='block';$('svKey').style.display='block';e.target.blur();G.reset();F=null;quietT=0;yaw=0;pitch=-.04;lock()};
 $('again').onclick=$('go').onclick=e=>{begin(e);beginDay()};

@@ -1,14 +1,16 @@
 // 풍선 시제품 규칙. 숫자를 바꾸면 난이도가 바뀝니다. (그림·소리와 분리됨)
 (function (root) {
   const CFG = {
-    base: 5, grow: 1.5, big: 2.4, balloons: 3, stamps: 3, maxLevel: 200, relicSlots: 8, chairMax: 4,
-    wheel: { leak: 3, hold: 4, grow: 10, big: 3 },       // 확률표 기본 20칸
-    popCard: 9,                                          // 벽의 칸 판에 적히는 '펑' 기본 칸. 풍선 단계와 상관없이 고정(실제 위험은 아래 pop 표)
-    pop: [0, 0, 1, 1, 2, 4, 6, 9, 12, 15, 19, 23, 27],   // 단계별로 끼어드는 '펑' 칸
-    // 13단계부터: 한 번에 여러 단계씩 오른다. 12단계까지의 확률과 값은 그대로
-    deep: { from: 12, pop0: 1.5, crowd: 0.7, risk: [[15, 3, 1.5], [30, 4.5, 2.5], [60, 6.5, 3.5], [100, 9, 5], [200, 14, 7]], minus: 0.35, jump: [[12, 3], [30, 5], [60, 7]], up: 1.25 },
+    base: 320, grow: 1.5, big: 2.5, balloons: 3, stamps: 3, maxLevel: 200, relicSlots: 8, chairMax: 4,
+    wheel: { leak: 3, hold: 5, grow: 11, big: 2 },       // 확률표 기본 21칸(펑 빼고)
+    popCard: 9,                                          // '펑' 기본 칸. 칸 수는 단계와 상관없이 같고, 풍선이 커질수록 펑 한 칸의 힘이 세진다
+    // 유물이 없을 때 펑 확률. 0~30단계는 단계마다, 그 뒤는 [단계, 확률] 사이를 잇는다
+    pop: [0, 0.02, 0.06, 0.13, 0.21, 0.3, 0.347, 0.383, 0.418, 0.443, 0.467, 0.491, 0.505, 0.519, 0.532, 0.545, 0.558, 0.576, 0.594, 0.612, 0.63, 0.639, 0.648, 0.657, 0.666, 0.675, 0.684, 0.693, 0.702, 0.711, 0.72],
+    popHigh: [[30, 0.72], [35, 0.729], [40, 0.7379], [50, 0.755], [60, 0.7695], [70, 0.7833], [85, 0.8024], [100, 0.82], [115, 0.8354], [130, 0.8496], [145, 0.8628], [160, 0.8745], [180, 0.8881], [200, 0.9]],
+    // 15단계부터 관객 게이지는 crowd배로 찬다. floor: 13단계부터 펑 칸을 아무리 떼어도 남는 칸
+    deep: { from: 12, crowd: 0.7, crowdAt: 15, floor: 1 },
     // 24일 = 8일씩 3막. 1막 배우기, 2막 확률 고치기, 3막 13단계 이상으로 버티기
-    rent: [40, 55, 70, 90, 120, 160, 210, 280, 420, 630, 940, 1400, 2100, 3200, 4750, 7150, 9300, 12000, 15500, 20500, 26500, 34500, 45000, 58500],
+    rent: [1800, 2100, 2600, 3350, 4350, 5700, 8700, 13200, 21000, 32000, 49000, 75000, 115000, 175000, 265000, 400000, 580000, 800000, 1100000, 1450000, 1900000, 2450000, 3150000, 4000000],
     acts: [1, 9, 17],                                    // 막이 시작하는 날. 2·3막 첫날에는 도장 하나를 지워 준다
     relicDay: [1, 4, 9],                                 // 일반, 희귀, 전설 유물이 나오기 시작하는 날
     relicOdds: [[1, 0, 0], [4, 0.35, 0], [9, 0.45, 0.15], [17, 0.45, 0.3]], // 이 날부터 [날, 희귀, 전설]이 한 칸에 나올 확률
@@ -139,13 +141,11 @@
     { id: 'echo', name: '거울 속 쌍둥이', desc: '매일 처음 파는 풍선 값을 두 번 받는다.' },
     { id: 'back', name: '거꾸로 가는 시계', desc: '바람이 새면 내려가지 않고 오히려 오른다.' },
   ];
-  // 12단계까지는 원래 표, 그 뒤는 잠잠해졌다가 서서히 다시 위험해진다
+  // 펑 한 칸의 힘 = 확률/(1-확률) x 나머지 기본 칸 / 펑 기본 칸. 그래서 좋은 칸을 늘리면 펑 확률이 내려가고, 펑 칸 하나를 떼는 효과는 큰 풍선에서도 남는다
   const D = CFG.deep;
-  // 15단계부터는 펑과 바람샘이 단계를 따라 계속 늘어난다. risk: [단계, 펑 칸, 더해지는 바람샘 칸]
-  const ramp = (l, k) => { const R = D.risk; let i = 1; while (i < R.length - 1 && l > R[i][0]) i++; const a = R[i - 1], b = R[i]; return a[k] + (b[k] - a[k]) * Math.min(1, Math.max(0, (l - a[0]) / (b[0] - a[0]))); };
-  const popAt = l => l < D.from ? CFG.pop[l] : l < D.risk[0][0] ? D.pop0 : ramp(l, 1), leakAt = l => l < D.risk[0][0] ? 0 : ramp(l, 2);
-  const jump = l => { let j = 1; for (const [a, n] of D.jump) if (l >= a) j = n; return j; };
-  const worthAt = (() => { const v = [1]; for (let l = 0; l < CFG.maxLevel + 1; l++) v.push(v[l] * (l < D.from ? CFG.grow : D.up ** (1 / jump(l)))); return v; })();
+  const popAt = l => { if (l <= 30) return CFG.pop[l]; const R = CFG.popHigh; let i = 1; while (i < R.length - 1 && l > R[i][0]) i++; const a = R[i - 1], b = R[i]; return a[1] + (b[1] - a[1]) * Math.min(1, (l - a[0]) / (b[0] - a[0])); };
+  const BASE = Object.values(CFG.wheel).reduce((a, b) => a + b, 0), popForce = l => popAt(l) / (1 - popAt(l)) * BASE / CFG.popCard;
+  const worthAt = Array.from({ length: CFG.maxLevel + 3 }, (_, l) => CFG.grow ** l);   // 한 단계에 1.5배
   const heft = l => l <= 12 ? l : 12 + (l - 12) * 0.06;   // 의자를 띄우는 힘
   const KEYS = ['pop', 'leak', 'hold', 'grow', 'big'];
   const zero = () => ({ pop: 0, leak: 0, hold: 0, grow: 0, big: 0 });
@@ -190,16 +190,15 @@
       const c = this.cutOf(b); if (c < 1 && o.pop > 0 && o.pop < 1) { const p = o.pop * c, m = (1 - p) / (1 - o.pop); for (const k of KEYS) o[k] *= m; o.pop = p; }
       return o; }
     cutOf(b) { return (this.has('rope') ? 0.85 : 1) * (this.has('glove') && b.level >= 6 ? 0.75 : 1) * (b.nx?.cut || 1) * (1 - (b.foot || 0)); }   // 펑 확률에 곱하는 값
-    rise(b, n) { for (let i = 0; i < n && b.level < CFG.maxLevel; i++) { if (b.level < D.from) { b.level++; b.value *= CFG.grow; } else { const q = Math.min(CFG.maxLevel, b.level + jump(b.level)); b.value *= worthAt[q] / worthAt[b.level]; b.level = q; } } }
+    rise(b, n) { const q = Math.min(CFG.maxLevel, b.level + n); b.value *= worthAt[q] / worthAt[b.level]; b.level = q; }
     get popCut() { return this.popMinus + (this.mate('dino') ? 2 : 0) + (this.mate('dragon') ? 4 : 0) + (this.has('patch') ? 1 : 0) + (this.has('band') ? 2 : 0) + (this.has('copy') ? 1 : 0); }
     table() {                                             // 벽에 적힌 내 칸. 유물·상인·동료로만 바뀌고 풍선 단계로는 바뀌지 않는다
       const w = this.wheel, swap = this.has('metro') ? Math.min(2, w.hold) : 0; return { pop: Math.max(0, CFG.popCard - this.popCut), leak: Math.max(0, w.leak + (this.has('corndog') ? 2 : 0) - (this.mate('sub') ? 3 : 0)), hold: w.hold - swap + (this.has('sleepy') ? 2 : 0),
         grow: w.grow + swap + (this.has('pump') ? 3 : 0) + (this.mate('octopus') ? 4 : 0) + (this.mate('cowboy') ? 5 : 0), big: w.big + (this.has('candy') ? 1 : 0) + (this.has('tarot') ? 2 : 0) + (this.mate('star') ? 2 : 0) + (this.mate('rainbow') ? 4 : 0) };
     }
     cells(b = this.b) {                                   // 결과마다 칸이 몇 개인지
-      const minus = this.popCut, o = this.table();       // 풍선이 커질수록 펑만 따로 위험해진다
-      o.pop = b.level < D.from ? Math.max(0, popAt(b.level) - minus) : Math.max(0.5, popAt(b.level) - minus * D.minus);
-      o.leak += leakAt(b.level);
+      const o = this.table();                            // 풍선이 커질수록 펑 한 칸의 힘만 세진다
+      o.pop = Math.max(b.level > D.from ? D.floor : 0, o.pop) * popForce(b.level);
       for (const k of ['grow', 'big']) o[k] += (b.add?.[k] || 0) + (b.nx?.[k] || 0);
       if (this.safe(b)) o.pop = 0;
       if (this.cards >= 4) { for (const k of KEYS) o[k] = 0; o.big = 1; }
@@ -215,7 +214,7 @@
       if (ev.res === 'hold' && !b.trick && this.mate('magic')) { b.trick = true; ev.res = 'big'; ev.magic = true; }
       b.n++; if (b.safe > 0) b.safe--; b.nx = {};
       if (ev.res === 'pop' && H('flip') && !this.flipUsed) { this.flipUsed = true; ev.res = 'big'; ev.flip = true; fx('flip', '펑이 뒤집혔다!'); }
-      if (!b.show && ev.res !== 'pop') b.gauge += o.pop * 100 * (this.has('drum') && o.pop >= 0.2 ? 2 : 1) * (ev.from >= D.risk[0][0] ? D.crowd : 1);   // 큰 풍선은 펑이 잦아 게이지가 너무 빨리 차므로 천천히 채운다
+      if (!b.show && ev.res !== 'pop') b.gauge += o.pop * 100 * (this.has('drum') && o.pop >= 0.2 ? 2 : 1) * (ev.from >= D.crowdAt ? D.crowd : 1);   // 큰 풍선은 펑이 잦아 게이지가 너무 빨리 차므로 천천히 채운다
       if (ev.res === 'pop') {
         if (this.heart) { this.heart = false; this.heartUsed = true; ev.saved = 'heart'; return ev; }
         if (this.gum) { this.gum = false; b.locked = true; ev.saved = 'gum'; return ev; }
@@ -232,10 +231,10 @@
         if (this.has('corndog')) { ev.cash = b.value * 0.7; this.today += ev.cash; }
         if (H('back')) { this.rise(b, 1); ev.back = true; fx('back', '거꾸로 올랐다!'); }
         else if (b.level && this.mate('donut')) ev.donut = true;
-        else if (b.level) { const q = b.level <= D.from ? b.level - 1 : Math.max(D.from, b.level - Math.ceil(jump(b.level) / 2)); b.value *= worthAt[q] / worthAt[b.level]; b.level = q; }
+        else if (b.level) { b.level--; b.value /= CFG.grow; }
         if (this.has('voice')) b.gauge += 35;
         if (H('clown')) { b.mul *= 1.12; fx('clown', '값 +12%'); }
-        if (H('roly') && this.rng() < 0.5) { this.rise(b, ev.from && ev.from <= D.from && !ev.donut ? 2 : 1); fx('roly', '오히려 올랐다!'); }
+        if (H('roly') && this.rng() < 0.5) { this.rise(b, ev.from && !ev.donut && !ev.back ? 2 : 1); fx('roly', '오히려 올랐다!'); }
         if (H('spine') && ++b.leaks % 3 === 0) { b.guard = true; fx('spine', '다음 펑을 막는다'); }
       }
       if (ev.res === 'hold' && this.has('hat')) this.cards++;
@@ -254,8 +253,7 @@
       b.last = H('twins') && twice || H('sleepy') && twice ? null : ev.res;
       if (ev.res === 'grow' || ev.res === 'big') {
         const big = ev.res === 'big';
-        if (b.level < D.from) { b.level += big ? 2 : 1; b.value *= big ? CFG.big : CFG.grow; }
-        else { const q = Math.min(CFG.maxLevel, b.level + jump(b.level) * (big ? 2 : 1)); b.value *= worthAt[q] / worthAt[b.level]; b.level = q; }
+        b.level = Math.min(CFG.maxLevel, b.level + (big ? 2 : 1)); b.value *= big ? CFG.big : CFG.grow;
       }
       if (up) {
         b.ups++; b.run++;
@@ -361,8 +359,16 @@
     tiedWorth(c) { return this.worth({ level: c.level, value: c.value ?? CFG.base * worthAt[c.level] }); }
     take(i) { const c = this.chair[i]; if (!c || this.b) return null; this.chair.splice(i, 1); if (!this.mate('heart')) this.heart = false; this.b = c.b ? { gauge: 0, show: 0, ...c.b } : this.blank(c.level, c.value); return this.b; }
     // 이어하기용 저장. 하루를 시작할 때의 상태만 담는다
-    save() { const o = { v: 24, relics: [...this.relics], cash: this.cash }; for (const k of Game.KEEP) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }
-    load(o) { if (!o || o.v !== 24 || !(o.day >= 1 && o.day <= this.lastDay)) return false; this.reset(); for (const k of Game.KEEP) if (o[k] !== undefined) this[k] = o[k]; this.cash = o.cash; this.relics = new Set(o.relics.filter(i => RELICS.some(r => r.id === i))); this.loading = true; this.startDay(); this.loading = false; return true; }
+    save() { const o = { v: 25, relics: [...this.relics], cash: this.cash }; for (const k of Game.KEEP) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }
+    // 확률과 값을 바꾸기 전(v24) 세이브: 돈과 풍선 값을 새 단위(64배)로 옮기고 기본 칸이 달라진 만큼 더한다
+    static upgrade(o) {
+      if (o?.v !== 24) return o; const n = JSON.parse(JSON.stringify(o)), K = CFG.base / 5; n.v = 25; n.cash *= K;
+      if (n.wheel) { n.wheel.hold++; n.wheel.grow++; n.wheel.big = Math.max(0, n.wheel.big - 1); }
+      for (const c of n.chair || []) { c.value = c.value === undefined ? CFG.base * (c.level <= 12 ? CFG.grow ** c.level : CFG.grow ** 12 * 1.25 ** ((c.level - 12) / 5)) : c.value * K; if (c.b?.value !== undefined) c.b.value *= K; }
+      if (n.special) n.special.cost = Math.round(CFG.rent[n.special.day - 1] * CFG.specialRate[n.special.day / CFG.specialEvery - 1] / 10) * 10;
+      return n;
+    }
+    load(o) { o = Game.upgrade(o); if (!o || o.v !== 25 || !(o.day >= 1 && o.day <= this.lastDay)) return false; this.reset(); for (const k of Game.KEEP) if (o[k] !== undefined) this[k] = o[k]; this.cash = o.cash; this.relics = new Set(o.relics.filter(i => RELICS.some(r => r.id === i))); this.loading = true; this.startDay(); this.loading = false; return true; }
     nextDay() { this.day++; this.pardon = CFG.acts.includes(this.day) && this.stamps > 0; if (this.pardon) this.stamps--; this.startDay(); }
   }
   Game.KEEP = ['day', 'stamps', 'insured', 'tokens', 'mirAct', 'mirror', 'special', 'mods', 'wheel', 'popMinus', 'cards', 'extra', 'spare', 'chair', 'coon', 'pops', 'bestLevel', 'log', 'expected'];
@@ -428,6 +434,6 @@
       return ev;
     }
   }
-  const api = { PERKS, formOf, perkOf, toughOf, popAt, leakAt, jump, worthAt, CFG, RELICS, MIRROR, MODS, KEYS, Game, Finale, Duel };
+  const api = { PERKS, formOf, perkOf, toughOf, popAt, worthAt, CFG, RELICS, MIRROR, MODS, KEYS, Game, Finale, Duel };
   if (typeof module !== 'undefined') module.exports = api; else root.Balloon = api;
 })(typeof window !== 'undefined' ? window : globalThis);
